@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Project } from '../App';
-import { projectApi } from '../services/api';
 import { DynamicStyleManager } from '../utils/dynamicStyles';
 
 interface ContentDisplayProps {
@@ -8,64 +7,10 @@ interface ContentDisplayProps {
   onProjectUpdate: (project: Project) => void;
 }
 
-interface EditingState {
-  sectionType: 'hero' | 'benefits' | 'features' | null;
-  isEditing: boolean;
-  instruction: string;
-}
-
 const ContentDisplay: React.FC<ContentDisplayProps> = ({
   project,
   onProjectUpdate
 }) => {
-  const [editingState, setEditingState] = useState<EditingState>({
-    sectionType: null,
-    isEditing: false,
-    instruction: ''
-  });
-
-  const handleSectionEdit = async (sectionType: 'hero' | 'benefits' | 'features') => {
-    if (!project || !editingState.instruction.trim()) return;
-
-    setEditingState(prev => ({ ...prev, isEditing: true }));
-
-    try {
-      const response = await projectApi.editProject(project._id, {
-        sectionType,
-        elementType: 'section',
-        instruction: editingState.instruction.trim()
-      });
-
-      if (response.success && response.data) {
-        onProjectUpdate(response.data);
-        setEditingState({
-          sectionType: null,
-          isEditing: false,
-          instruction: ''
-        });
-      }
-    } catch (error) {
-      console.error('Edit failed:', error);
-    } finally {
-      setEditingState(prev => ({ ...prev, isEditing: false }));
-    }
-  };
-
-  const startEditing = (sectionType: 'hero' | 'benefits' | 'features') => {
-    setEditingState({
-      sectionType,
-      isEditing: false,
-      instruction: ''
-    });
-  };
-
-  const cancelEditing = () => {
-    setEditingState({
-      sectionType: null,
-      isEditing: false,
-      instruction: ''
-    });
-  };
 
   // Apply design system when project changes
   useEffect(() => {
@@ -120,48 +65,6 @@ const ContentDisplay: React.FC<ContentDisplayProps> = ({
 
         {project.hero && (
           <section className="hero-section">
-            <div className="section-header dynamic-section-header">
-              <h2>Hero Section</h2>
-              <button
-                className="edit-section-btn dynamic-edit-section-btn"
-                onClick={() => startEditing('hero')}
-                disabled={editingState.isEditing}
-              >
-                Edit Section
-              </button>
-            </div>
-
-            {editingState.sectionType === 'hero' && (
-              <div className="edit-overlay">
-                <div className="edit-form">
-                  <h4>Edit Hero Section</h4>
-                  <textarea
-                    value={editingState.instruction}
-                    onChange={(e) => setEditingState(prev => ({ ...prev, instruction: e.target.value }))}
-                    placeholder="e.g., Make the title more professional and change the CTA to 'Get Started Free'"
-                    rows={3}
-                    disabled={editingState.isEditing}
-                  />
-                  <div className="edit-actions">
-                    <button
-                      onClick={() => handleSectionEdit('hero')}
-                      disabled={!editingState.instruction.trim() || editingState.isEditing}
-                      className="apply-edit-btn"
-                    >
-                      {editingState.isEditing ? 'Applying...' : 'Apply Changes'}
-                    </button>
-                    <button
-                      onClick={cancelEditing}
-                      disabled={editingState.isEditing}
-                      className="cancel-edit-btn"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
             <div className="hero-content dynamic-hero-content">
               <div className="hero-text-content">
                 <h1 className="hero-title dynamic-hero-title">{project.hero.title}</h1>
@@ -194,48 +97,6 @@ const ContentDisplay: React.FC<ContentDisplayProps> = ({
 
         {project.benefits && (
           <section className="benefits-section dynamic-benefits-section">
-            <div className="section-header dynamic-section-header">
-              <h2>Benefits Section</h2>
-              <button
-                className="edit-section-btn dynamic-edit-section-btn"
-                onClick={() => startEditing('benefits')}
-                disabled={editingState.isEditing}
-              >
-                Edit Section
-              </button>
-            </div>
-
-            {editingState.sectionType === 'benefits' && (
-              <div className="edit-overlay">
-                <div className="edit-form">
-                  <h4>Edit Benefits Section</h4>
-                  <textarea
-                    value={editingState.instruction}
-                    onChange={(e) => setEditingState(prev => ({ ...prev, instruction: e.target.value }))}
-                    placeholder="e.g., Change the second benefit to focus on time-saving instead of cost"
-                    rows={3}
-                    disabled={editingState.isEditing}
-                  />
-                  <div className="edit-actions">
-                    <button
-                      onClick={() => handleSectionEdit('benefits')}
-                      disabled={!editingState.instruction.trim() || editingState.isEditing}
-                      className="apply-edit-btn"
-                    >
-                      {editingState.isEditing ? 'Applying...' : 'Apply Changes'}
-                    </button>
-                    <button
-                      onClick={cancelEditing}
-                      disabled={editingState.isEditing}
-                      className="cancel-edit-btn"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
             <div className="benefits-content">
               <h2 className="benefits-title dynamic-benefits-title">{project.benefits.title}</h2>
               <p className="benefits-description dynamic-benefits-description">{project.benefits.description}</p>
@@ -254,48 +115,6 @@ const ContentDisplay: React.FC<ContentDisplayProps> = ({
 
         {project.features && (
           <section className="features-section dynamic-features-section">
-            <div className="section-header dynamic-section-header">
-              <h2>Features Section</h2>
-              <button
-                className="edit-section-btn dynamic-edit-section-btn"
-                onClick={() => startEditing('features')}
-                disabled={editingState.isEditing}
-              >
-                Edit Section
-              </button>
-            </div>
-
-            {editingState.sectionType === 'features' && (
-              <div className="edit-overlay">
-                <div className="edit-form">
-                  <h4>Edit Features Section</h4>
-                  <textarea
-                    value={editingState.instruction}
-                    onChange={(e) => setEditingState(prev => ({ ...prev, instruction: e.target.value }))}
-                    placeholder="e.g., Add more technical features or make the descriptions more detailed"
-                    rows={3}
-                    disabled={editingState.isEditing}
-                  />
-                  <div className="edit-actions">
-                    <button
-                      onClick={() => handleSectionEdit('features')}
-                      disabled={!editingState.instruction.trim() || editingState.isEditing}
-                      className="apply-edit-btn"
-                    >
-                      {editingState.isEditing ? 'Applying...' : 'Apply Changes'}
-                    </button>
-                    <button
-                      onClick={cancelEditing}
-                      disabled={editingState.isEditing}
-                      className="cancel-edit-btn"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
             <div className="features-content">
               <h2 className="features-title dynamic-features-title">{project.features.title}</h2>
               <p className="features-description dynamic-features-description">{project.features.description}</p>

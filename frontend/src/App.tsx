@@ -72,6 +72,11 @@ function App() {
   const [isServerConnected, setIsServerConnected] = useState(false);
   const [currentProject, setCurrentProject] = useState<Project | null>(null);
 
+  const handleNewProject = () => {
+    setCurrentProject(null);
+    // The InputSidebar will handle clearing its own chat messages when currentProject becomes null
+  };
+
   useEffect(() => {
     checkServerConnection();
   }, []);
@@ -89,11 +94,21 @@ function App() {
     <div className="App">
       <header className="App-header">
         <h1>AI Landing Page Generator</h1>
-        <div className="connection-status">
-          Server Status:
-          <span className={isServerConnected ? 'connected' : 'disconnected'}>
-            {isServerConnected ? ' Connected' : ' Disconnected'}
-          </span>
+        <div className="header-right">
+          <div className="connection-status">
+            Server Status:
+            <span className={isServerConnected ? 'connected' : 'disconnected'}>
+              {isServerConnected ? ' Connected' : ' Disconnected'}
+            </span>
+          </div>
+          {currentProject && (
+            <button
+              className="header-new-project-btn"
+              onClick={handleNewProject}
+            >
+              New Project
+            </button>
+          )}
         </div>
       </header>
 
