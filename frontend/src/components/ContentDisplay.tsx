@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Project } from '../App';
+import { Project } from '../types';
 import { DynamicStyleManager } from '../utils/dynamicStyles';
 
 interface ContentDisplayProps {

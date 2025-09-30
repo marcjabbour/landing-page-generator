@@ -6,6 +6,12 @@ import {
   IFeaturesSection,
   IDesignSystem
 } from './Project';
+import {
+  HeroSectionSchema,
+  BenefitsSectionSchema,
+  FeaturesSectionSchema,
+  DesignSystemSchema
+} from './schemas';
 
 export interface IProjectVersion extends Document {
   projectId: string;
@@ -25,75 +31,7 @@ export interface IProjectVersion extends Document {
   createdAt: Date;
 }
 
-// Reuse the existing schemas from Project.ts
-const SectionStyleSchema = new Schema({
-  background: { type: String },
-  gradientStart: { type: String },
-  gradientEnd: { type: String },
-  textColor: { type: String },
-  titleColor: { type: String },
-  accentColor: { type: String }
-}, { _id: false });
-
-const HeroSectionSchema = new Schema({
-  title: { type: String, required: true },
-  description: { type: String, required: true },
-  ctaText: { type: String, required: true },
-  ctaUrl: { type: String, default: '#' },
-  backgroundImage: { type: String },
-  style: SectionStyleSchema
-}, { _id: false });
-
-const BenefitSchema = new Schema({
-  title: { type: String, required: true },
-  description: { type: String, required: true },
-  icon: { type: String }
-}, { _id: false });
-
-const BenefitsSectionSchema = new Schema({
-  title: { type: String, required: true },
-  description: { type: String, required: true },
-  benefits: [BenefitSchema],
-  style: SectionStyleSchema
-}, { _id: false });
-
-const FeaturesSectionSchema = new Schema({
-  title: { type: String, required: true },
-  description: { type: String, required: true },
-  features: [{ type: String, required: true }],
-  style: SectionStyleSchema
-}, { _id: false });
-
-const ColorSchemeSchema = new Schema({
-  primary: { type: String, required: true },
-  secondary: { type: String, required: true },
-  accent: { type: String, required: true },
-  background: { type: String, required: true },
-  text: { type: String, required: true },
-  textLight: { type: String, required: true },
-  benefitsGradientStart: { type: String, required: true },
-  benefitsGradientEnd: { type: String, required: true },
-  featuresGradientStart: { type: String, required: true },
-  featuresGradientEnd: { type: String, required: true }
-}, { _id: false });
-
-const TypographySchema = new Schema({
-  headingFont: { type: String, required: true },
-  bodyFont: { type: String, required: true },
-  headingFontUrl: { type: String },
-  bodyFontUrl: { type: String }
-}, { _id: false });
-
-const DesignSystemSchema = new Schema({
-  colorScheme: ColorSchemeSchema,
-  typography: TypographySchema,
-  style: {
-    type: String,
-    enum: ['modern', 'classic', 'minimalist', 'bold', 'elegant', 'playful'],
-    required: true
-  },
-  industry: { type: String, required: true }
-}, { _id: false });
+// Using shared schemas to eliminate duplication
 
 const ProjectVersionSchema: Schema = new Schema({
   projectId: {

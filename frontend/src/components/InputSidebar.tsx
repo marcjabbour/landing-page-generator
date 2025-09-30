@@ -1,16 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Project } from '../App';
+import { Project, ChatMessage } from '../types';
 import { projectApi } from '../services/api';
-
-interface ChatMessage {
-  id: string;
-  type: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-  projectSnapshot?: Project; // Store project state at this point
-  showRevertButton?: boolean; // Whether to show revert button
-  versionId?: string; // ID of the version to revert to
-}
+import { POLLING_CONFIG } from '../constants';
 
 interface InputSidebarProps {
   currentProject: Project | null;
@@ -28,7 +19,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [editMode, setEditMode] = useState(false);
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
-  const [workingProject, setWorkingProject] = useState<Project | null>(null); // Track the version we're actually working on
+  const [workingProject, setWorkingProject] = useState<Project | null>(null);
 
   // Clear chat messages when currentProject becomes null
   useEffect(() => {
@@ -46,7 +37,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
 
   const addChatMessage = (type: 'user' | 'assistant', content: string, projectSnapshot?: Project, showRevertButton?: boolean, versionId?: string) => {
     const newMessage: ChatMessage = {
-      id: Date.now().toString(),
+      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       type,
       content,
       timestamp: new Date(),
@@ -110,11 +101,10 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
   };
 
   const pollForUpdates = async (projectId: string) => {
-    const maxAttempts = 30; // 30 seconds max
     let attempts = 0;
 
     const poll = async () => {
-      if (attempts >= maxAttempts) return;
+      if (attempts >= POLLING_CONFIG.MAX_ATTEMPTS) return;
 
       try {
         const response = await projectApi.getProject(projectId);
@@ -133,7 +123,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
       }
 
       attempts++;
-      setTimeout(poll, 1000); // Poll every second
+      setTimeout(poll, POLLING_CONFIG.INTERVAL_MS);
     };
 
     poll();

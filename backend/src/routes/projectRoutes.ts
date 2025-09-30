@@ -1,5 +1,4 @@
 import express from 'express';
-import { Types } from 'mongoose';
 import Project from '../models/Project';
 import ProjectVersion from '../models/ProjectVersion';
 import EditOperation from '../models/EditOperation';

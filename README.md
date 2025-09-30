@@ -1,181 +1,296 @@
-# Fullstack App
+# AI Landing Page Generator
 
-A simple fullstack application boilerplate with React frontend, Node.js/TypeScript backend, and MongoDB database.
+A full-stack application that uses AI to generate and iteratively edit landing pages through a conversational chat interface with sophisticated version control.
 
-## Tech Stack
+## 🚀 Features
 
-- **Frontend**: React with TypeScript
-- **Backend**: Node.js with Express and TypeScript
-- **Database**: MongoDB with Mongoose
-- **Development**: Concurrently for running both servers
+- **AI-Powered Generation**: Create complete landing pages from simple text descriptions
+- **Conversational Editing**: Chat-based interface for making targeted edits to specific sections
+- **Advanced Version Control**: Branch from any previous version with full history preservation
+- **Real-time Updates**: Live polling for AI generation progress
+- **Dark Mode UI**: Modern chat interface with green accent colors
+- **Section-based Editing**: Granular control over hero, benefits, and features sections
+- **Design System Integration**: Consistent styling with customizable color schemes and typography
 
-## Features
+## 🏗️ Architecture
 
-- User management (Create, Read, Update, Delete)
-- RESTful API
-- TypeScript throughout
-- Responsive design
-- Real-time server connection status
-- Form validation
-- Error handling
+### Frontend (React + TypeScript)
+- **Framework**: React 18 with TypeScript
+- **Styling**: CSS with dynamic style injection
+- **State Management**: React hooks with centralized type definitions
+- **Real-time Updates**: Polling-based synchronization
+- **UI Components**: Custom chat interface, content display, section editors
 
-## Prerequisites
+### Backend (Node.js + Express + MongoDB)
+- **Runtime**: Node.js with Express framework
+- **Database**: MongoDB with Mongoose ODM
+- **AI Integration**: OpenAI GPT-3.5-turbo for content generation
+- **Architecture**: RESTful API with version-based data modeling
 
-- Node.js (v14 or higher)
-- MongoDB (local installation or MongoDB Atlas)
-- npm or yarn
+### Key Technologies
+- **Frontend**: React, TypeScript, Axios, CSS
+- **Backend**: Express, Mongoose, OpenAI API, TypeScript
+- **Database**: MongoDB with advanced indexing
+- **AI**: OpenAI GPT-3.5-turbo for content generation and editing
 
-## Installation
-
-1. Clone/navigate to the project directory:
-   ```bash
-   cd fullstack-app
-   ```
-
-2. Install all dependencies:
-   ```bash
-   npm run install-all
-   ```
-
-3. Set up environment variables:
-   ```bash
-   # Backend
-   cp backend/.env.example backend/.env
-   ```
-   Edit `backend/.env` and configure your MongoDB connection string if needed.
-
-4. Start MongoDB (if running locally):
-   ```bash
-   # On macOS with Homebrew
-   brew services start mongodb-community
-
-   # On Ubuntu
-   sudo systemctl start mongod
-
-   # Or use MongoDB Atlas for cloud database
-   ```
-
-## Development
-
-Run both frontend and backend concurrently:
-```bash
-npm run dev
-```
-
-This will start:
-- Backend server on http://localhost:5000
-- Frontend development server on http://localhost:3000
-
-### Individual Commands
-
-Run only the backend:
-```bash
-npm run server
-```
-
-Run only the frontend:
-```bash
-npm run client
-```
-
-## API Endpoints
-
-- `GET /api/health` - Health check
-- `GET /api/users` - Get all users
-- `GET /api/users/:id` - Get user by ID
-- `POST /api/users` - Create new user
-- `PUT /api/users/:id` - Update user
-- `DELETE /api/users/:id` - Delete user
-
-### Example API Usage
-
-Create a user:
-```bash
-curl -X POST http://localhost:5000/api/users \
-  -H "Content-Type: application/json" \
-  -d '{"name": "John Doe", "email": "john@example.com"}'
-```
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 fullstack-app/
-├── backend/
+├── frontend/                 # React frontend application
 │   ├── src/
-│   │   ├── config/
-│   │   │   └── database.ts
-│   │   ├── middleware/
-│   │   │   └── errorHandler.ts
-│   │   ├── models/
-│   │   │   └── User.ts
-│   │   ├── routes/
-│   │   │   └── userRoutes.ts
-│   │   └── server.ts
-│   ├── .env.example
-│   ├── package.json
-│   └── tsconfig.json
-├── frontend/
+│   │   ├── components/      # React components
+│   │   │   ├── InputSidebar.tsx    # Chat interface
+│   │   │   └── ContentDisplay.tsx   # Landing page preview
+│   │   ├── services/        # API integration
+│   │   ├── types/          # TypeScript definitions
+│   │   ├── constants/      # Application constants
+│   │   └── utils/          # Utility functions
+│   └── public/             # Static assets
+├── backend/                 # Node.js backend application
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── UserForm.tsx
-│   │   │   └── UserList.tsx
-│   │   ├── services/
-│   │   │   └── api.ts
-│   │   ├── App.tsx
-│   │   ├── App.css
-│   │   └── index.tsx
-│   ├── .env
+│   │   ├── models/         # MongoDB schemas
+│   │   │   ├── Project.ts         # Project metadata
+│   │   │   ├── ProjectVersion.ts  # Content versions
+│   │   │   ├── EditOperation.ts   # Edit history
+│   │   │   └── schemas/          # Shared schema definitions
+│   │   ├── routes/         # Express route handlers
+│   │   ├── services/       # Business logic (AI service)
+│   │   ├── config/         # Database configuration
+│   │   ├── middleware/     # Express middleware
+│   │   └── utils/          # Backend utilities
 │   └── package.json
-├── package.json
-└── README.md
+└── docs/                   # Documentation
 ```
 
-## Building for Production
+## 🛠️ Installation & Setup
 
-1. Build the frontend:
+### Prerequisites
+- Node.js 18+ and npm
+- MongoDB (local or cloud instance)
+- OpenAI API key
+
+### Environment Setup
+
+1. **Clone the repository**
    ```bash
-   npm run build
+   git clone <repository-url>
+   cd fullstack-app
    ```
 
-2. Build the backend:
+2. **Backend Setup**
    ```bash
-   cd backend && npm run build
+   cd backend
+   npm install
+
+   # Create .env file
+   echo "MONGODB_URI=mongodb://localhost:27017/fullstack-app" > .env
+   echo "OPENAI_API_KEY=your_openai_api_key_here" >> .env
+   echo "PORT=5000" >> .env
    ```
 
-3. Start the production server:
+3. **Frontend Setup**
    ```bash
+   cd ../frontend
+   npm install
+
+   # Create .env file (optional)
+   echo "REACT_APP_API_URL=http://localhost:5000/api" > .env
+   ```
+
+### Running the Application
+
+1. **Start MongoDB** (if running locally)
+   ```bash
+   mongod
+   ```
+
+2. **Start Backend Server**
+   ```bash
+   cd backend
+   npm run dev
+   ```
+   Server runs on: http://localhost:5000
+
+3. **Start Frontend Application**
+   ```bash
+   cd frontend
    npm start
    ```
+   Application runs on: http://localhost:3000
 
-## Environment Variables
+## 🎯 Usage
 
-### Backend (.env)
+### Creating Your First Landing Page
+
+1. **Initial Generation**
+   - Enter a description of your business/product in the text area
+   - Click "Generate Landing Page"
+   - Watch real-time generation progress
+   - Review the generated landing page
+
+2. **Making Edits**
+   - Click "Make Edits" in the chat interface
+   - Select sections to modify (Hero, Benefits, Features)
+   - Describe your desired changes
+   - Click "Apply Changes"
+
+3. **Version Management**
+   - Use "Revert to this version" buttons in chat messages
+   - Create branches by editing from previous versions
+   - Maintain full conversation and version history
+
+### Example Prompts
+
+**Initial Generation:**
 ```
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/fullstack-app
-NODE_ENV=development
+"A modern coffee shop that specializes in artisanal roasts, cozy atmosphere,
+and remote work-friendly environment. Target audience is coffee enthusiasts
+and digital nomads."
 ```
 
-### Frontend (.env)
+**Edit Examples:**
 ```
-REACT_APP_API_URL=http://localhost:5000/api
+"Make the hero section more vibrant and energetic"
+"Add a section about our sustainability practices"
+"Update the color scheme to be more earthy and warm"
 ```
 
-## Extending the Application
+## 🔧 API Documentation
 
-This boilerplate provides a solid foundation for building larger applications. Consider adding:
+### Core Endpoints
 
-- Authentication & Authorization
-- More data models and relationships
-- File upload functionality
-- Real-time features with WebSockets
-- Unit and integration tests
-- Docker containerization
-- CI/CD pipeline
-- API documentation with Swagger
-- Logging and monitoring
-- Rate limiting and security middleware
+#### Project Management
+- `POST /api/projects/generate` - Create new project from prompt
+- `GET /api/projects/:id/current` - Get current project version
+- `POST /api/projects/:id/edit` - Edit current version
 
-## License
+#### Version Control
+- `POST /api/projects/:projectId/versions/:versionId/revert` - Revert to specific version
+- `GET /api/projects/:id/versions` - List all versions (future endpoint)
 
-MIT
+#### Health Check
+- `GET /api/health` - Server status check
+
+### Request/Response Examples
+
+**Generate Project:**
+```javascript
+POST /api/projects/generate
+{
+  "prompt": "A coffee shop landing page",
+  "title": "Coffee Shop - 2024"
+}
+```
+
+**Edit Project:**
+```javascript
+POST /api/projects/:id/edit
+{
+  "sectionType": "hero",
+  "elementType": "general",
+  "instruction": "Make it more modern and vibrant"
+}
+```
+
+## 🏛️ Data Models
+
+### Project
+Stores project metadata and current version pointer.
+```typescript
+interface Project {
+  _id: string;
+  title: string;
+  originalPrompt: string;
+  currentVersionId?: string;
+  isGenerating: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+### ProjectVersion
+Immutable content snapshots with full landing page data.
+```typescript
+interface ProjectVersion {
+  _id: string;
+  projectId: string;
+  versionNumber: number;
+  parentVersionId?: string;
+  hero?: HeroSection;
+  benefits?: BenefitsSection;
+  features?: FeaturesSection;
+  designSystem?: DesignSystem;
+  commitMessage?: string;
+  isGenerated: boolean;
+  createdAt: Date;
+}
+```
+
+### EditOperation
+Audit trail of all edit operations between versions.
+```typescript
+interface EditOperation {
+  _id: string;
+  projectId: string;
+  fromVersionId: string;
+  toVersionId: string;
+  sectionType: 'hero' | 'benefits' | 'features' | 'design';
+  elementType: string;
+  instruction: string;
+  createdAt: Date;
+}
+```
+
+## 🧪 Development
+
+### Running Tests
+```bash
+# Backend tests
+cd backend
+npm test
+
+# Frontend tests
+cd frontend
+npm test
+```
+
+### Code Quality
+```bash
+# Linting
+npm run lint
+
+# Type checking
+npm run typecheck
+```
+
+### Building for Production
+```bash
+# Frontend build
+cd frontend
+npm run build
+
+# Backend is production-ready with npm start
+cd backend
+npm start
+```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📝 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🆘 Support
+
+For support, please open an issue in the GitHub repository or contact the development team.
+
+---
+
+**Built with ❤️ using React, Node.js, MongoDB, and OpenAI**

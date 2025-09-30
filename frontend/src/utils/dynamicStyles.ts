@@ -1,11 +1,4 @@
-interface SectionStyle {
-  background?: string;
-  gradientStart?: string;
-  gradientEnd?: string;
-  textColor?: string;
-  titleColor?: string;
-  accentColor?: string;
-}
+import { SectionStyle } from '../types';
 
 export interface DesignSystem {
   colorScheme: {
