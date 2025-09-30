@@ -32,7 +32,29 @@
 }
 
 .App-main {
+  padding: 0;
+  height: calc(100vh - 80px);
+}
+
+.app-layout {
+  display: flex;
+  height: 100%;
+}
+
+.sidebar {
+  width: 400px;
+  min-width: 400px;
+  background: #f8f9fa;
+  border-right: 1px solid #dee2e6;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.content-area {
+  flex: 1;
   padding: 2rem;
+  overflow-y: auto;
+  background: white;
 }
 
 .container {
@@ -171,6 +193,370 @@
   background-color: #c82333;
 }
 
+/* Sidebar Styles */
+.sidebar-content h2 {
+  margin-top: 0;
+  color: #333;
+  font-size: 1.4rem;
+}
+
+.prompt-input, .edit-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.generate-btn, .edit-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 1rem;
+}
+
+.generate-btn:hover, .edit-btn:hover {
+  background: #0056b3;
+}
+
+.generate-btn:disabled, .edit-btn:disabled {
+  background: #6c757d;
+  cursor: not-allowed;
+}
+
+.project-info {
+  background: white;
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+  border: 1px solid #dee2e6;
+}
+
+.project-info h3 {
+  margin: 0 0 0.5rem 0;
+  color: #333;
+}
+
+.original-prompt {
+  font-style: italic;
+  color: #666;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.edit-section h4 {
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+.new-project-btn {
+  width: 100%;
+  padding: 0.5rem;
+  background: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 1rem;
+}
+
+.new-project-btn:hover {
+  background: #545b62;
+}
+
+/* Content Area Styles */
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+}
+
+.empty-content {
+  max-width: 500px;
+}
+
+.empty-content h2 {
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.feature-list {
+  text-align: left;
+  margin: 1.5rem 0;
+}
+
+.feature-list li {
+  margin-bottom: 0.5rem;
+}
+
+.generated-content {
+  position: relative;
+}
+
+.generating-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.generating-message {
+  text-align: center;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #007bff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 1rem auto;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Section Styles */
+.hero-section, .benefits-section, .features-section {
+  margin-bottom: 3rem;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8f9fa;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.section-header h2 {
+  margin: 0;
+  color: #495057;
+  font-size: 1.1rem;
+}
+
+.edit-section-btn {
+  padding: 0.5rem 1rem;
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.edit-section-btn:hover {
+  background: #1e7e34;
+}
+
+/* Hero Section */
+.hero-content {
+  padding: 3rem 2rem;
+  text-align: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.hero-title {
+  font-size: 2.5rem;
+  margin: 0 0 1rem 0;
+  font-weight: bold;
+}
+
+.hero-description {
+  font-size: 1.2rem;
+  margin: 0 0 2rem 0;
+  opacity: 0.9;
+}
+
+.hero-cta {
+  padding: 1rem 2rem;
+  background: #ff6b6b;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.hero-cta:hover {
+  background: #ee5a5a;
+}
+
+/* Benefits Section */
+.benefits-content {
+  padding: 2rem;
+}
+
+.benefits-title {
+  text-align: center;
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+.benefits-description {
+  text-align: center;
+  color: #666;
+  margin: 0 0 2rem 0;
+}
+
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2rem;
+}
+
+.benefit-card {
+  text-align: center;
+  padding: 1.5rem;
+  border-radius: 8px;
+  background: #f8f9fa;
+}
+
+.benefit-icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.benefit-title {
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+.benefit-description {
+  color: #666;
+  margin: 0;
+}
+
+/* Features Section */
+.features-content {
+  padding: 2rem;
+}
+
+.features-title {
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+.features-description {
+  color: #666;
+  margin: 0 0 2rem 0;
+}
+
+.features-list {
+  list-style: none;
+  padding: 0;
+}
+
+.feature-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e9ecef;
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.feature-item:before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #28a745;
+  font-weight: bold;
+}
+
+.feature-item:last-child {
+  border-bottom: none;
+}
+
+/* Edit Overlay Styles */
+.edit-overlay {
+  background: #f8f9fa;
+  border-top: 2px solid #007bff;
+  padding: 1.5rem;
+  margin: 0 -1.5rem;
+}
+
+.edit-form {
+  max-width: 500px;
+}
+
+.edit-form h4 {
+  margin: 0 0 1rem 0;
+  color: #333;
+  font-size: 1rem;
+}
+
+.edit-form textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+  margin-bottom: 1rem;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.apply-edit-btn {
+  padding: 0.5rem 1rem;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.apply-edit-btn:hover:not(:disabled) {
+  background: #0056b3;
+}
+
+.apply-edit-btn:disabled {
+  background: #6c757d;
+  cursor: not-allowed;
+}
+
+.cancel-edit-btn {
+  padding: 0.5rem 1rem;
+  background: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.cancel-edit-btn:hover:not(:disabled) {
+  background: #545b62;
+}
+
 @media (max-width: 768px) {
   .App-header {
     flex-direction: column;
@@ -178,23 +564,26 @@
     text-align: center;
   }
 
-  .App-main {
-    padding: 1rem;
+  .app-layout {
+    flex-direction: column;
   }
 
-  .users-grid {
+  .sidebar {
+    width: 100%;
+    min-width: unset;
+    border-right: none;
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  .hero-title {
+    font-size: 2rem;
+  }
+
+  .hero-description {
+    font-size: 1rem;
+  }
+
+  .benefits-grid {
     grid-template-columns: 1fr;
-  }
-
-  .form-group input {
-    max-width: 100%;
-  }
-
-  .form-actions {
-    flex-direction: column;
-  }
-
-  .user-actions {
-    flex-direction: column;
   }
 }

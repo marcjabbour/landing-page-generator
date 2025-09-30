@@ -61,4 +61,71 @@ export const healthCheck = async (): Promise<{ message: string }> => {
   return response.data;
 };
 
+export interface ProjectData {
+  _id: string;
+  title: string;
+  originalPrompt: string;
+  hero?: {
+    title: string;
+    description: string;
+    ctaText: string;
+    ctaUrl?: string;
+  };
+  benefits?: {
+    title: string;
+    description: string;
+    benefits: Array<{
+      title: string;
+      description: string;
+      icon?: string;
+    }>;
+  };
+  features?: {
+    title: string;
+    description: string;
+    features: string[];
+  };
+  isGenerating: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GenerateProjectData {
+  prompt: string;
+  title?: string;
+}
+
+export interface EditProjectData {
+  sectionType: 'hero' | 'benefits' | 'features';
+  elementType: string;
+  instruction: string;
+}
+
+export const projectApi = {
+  getProjects: async (): Promise<ApiResponse<ProjectData[]>> => {
+    const response = await api.get('/projects');
+    return response.data;
+  },
+
+  getProject: async (id: string): Promise<ApiResponse<ProjectData>> => {
+    const response = await api.get(`/projects/${id}`);
+    return response.data;
+  },
+
+  generateProject: async (data: GenerateProjectData): Promise<ApiResponse<ProjectData>> => {
+    const response = await api.post('/projects/generate', data);
+    return response.data;
+  },
+
+  editProject: async (id: string, data: EditProjectData): Promise<ApiResponse<ProjectData>> => {
+    const response = await api.post(`/projects/${id}/edit`, data);
+    return response.data;
+  },
+
+  deleteProject: async (id: string): Promise<ApiResponse<{}>> => {
+    const response = await api.delete(`/projects/${id}`);
+    return response.data;
+  },
+};
+
 export default api;
