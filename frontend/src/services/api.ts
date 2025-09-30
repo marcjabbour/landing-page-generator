@@ -74,6 +74,7 @@ export interface ProjectData {
   _id: string;
   title: string;
   originalPrompt: string;
+  currentVersionId?: string;
   hero?: {
     title: string;
     description: string;
@@ -143,7 +144,12 @@ export const projectApi = {
   },
 
   getProject: async (id: string): Promise<ApiResponse<ProjectData>> => {
-    const response = await api.get(`/projects/${id}`);
+    const response = await api.get(`/projects/${id}/current`);
+    return response.data;
+  },
+
+  revertToVersion: async (projectId: string, versionId: string): Promise<ApiResponse<ProjectData>> => {
+    const response = await api.post(`/projects/${projectId}/versions/${versionId}/revert`);
     return response.data;
   },
 

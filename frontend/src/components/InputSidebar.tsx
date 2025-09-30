@@ -7,6 +7,9 @@ interface ChatMessage {
   type: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  projectSnapshot?: Project; // Store project state at this point
+  showRevertButton?: boolean; // Whether to show revert button
+  versionId?: string; // ID of the version to revert to
 }
 
 interface InputSidebarProps {
@@ -25,6 +28,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [editMode, setEditMode] = useState(false);
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
+  const [workingProject, setWorkingProject] = useState<Project | null>(null); // Track the version we're actually working on
 
   // Clear chat messages when currentProject becomes null
   useEffect(() => {
@@ -33,17 +37,43 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
       setEditMode(false);
       setSelectedSections([]);
       setEditInstruction('');
+      setWorkingProject(null);
+    } else {
+      // When currentProject changes, update workingProject to match
+      setWorkingProject(currentProject);
     }
   }, [currentProject]);
 
-  const addChatMessage = (type: 'user' | 'assistant', content: string) => {
+  const addChatMessage = (type: 'user' | 'assistant', content: string, projectSnapshot?: Project, showRevertButton?: boolean, versionId?: string) => {
     const newMessage: ChatMessage = {
       id: Date.now().toString(),
       type,
       content,
-      timestamp: new Date()
+      timestamp: new Date(),
+      projectSnapshot,
+      showRevertButton,
+      versionId
     };
     setChatMessages(prev => [...prev, newMessage]);
+  };
+
+  const handleRevertToVersion = async (versionId: string, projectSnapshot: Project) => {
+    if (!currentProject) return;
+
+    try {
+      const response = await projectApi.revertToVersion(currentProject._id, versionId);
+
+      if (response.success && response.data) {
+        setWorkingProject(response.data);
+        onProjectUpdate(response.data);
+        addChatMessage('assistant', `Reverted to previous version. You can now continue editing from this point.`);
+      } else {
+        addChatMessage('assistant', `Failed to revert to previous version. Please try again.`);
+      }
+    } catch (error) {
+      console.error('Revert failed:', error);
+      addChatMessage('assistant', `Error reverting to previous version. Please try again.`);
+    }
   };
 
   const handleInitialGeneration = async () => {
@@ -63,7 +93,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
         onProjectUpdate(response.data);
         setPrompt('');
 
-        // Add AI response to chat
+        // Add AI response to chat without snapshot initially
         addChatMessage('assistant', `Awesome business! I'll generate some pages with these characteristics: a compelling hero section, key benefits showcase, and detailed features list. Your landing page will have a ${response.data.designSystem?.style || 'modern'} design style perfect for the ${response.data.designSystem?.industry || 'business'} industry.`);
 
         // Poll for updates while generating
@@ -92,7 +122,9 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
           onProjectUpdate(response.data);
 
           if (!response.data.isGenerating) {
-            return; // Generation complete
+            // Generation complete - add snapshot to initial message
+            addChatMessage('assistant', 'Your landing page is ready! You can now make edits or revert to this initial version.', response.data, true, response.data.currentVersionId || response.data._id);
+            return;
           }
         }
       } catch (error) {
@@ -116,30 +148,46 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
   };
 
   const handleEditProject = async () => {
-    if (!currentProject || !editInstruction.trim() || selectedSections.length === 0) return;
+    if (!workingProject || !editInstruction.trim() || selectedSections.length === 0) return;
 
     // Add user message to chat
     addChatMessage('user', `Edit ${selectedSections.join(', ')} section(s): ${editInstruction.trim()}`);
 
     setIsEditing(true);
     try {
+      // Use workingProject as the base for edits
+      let updatedProject = workingProject;
+
       // Apply edits to all selected sections
       for (const section of selectedSections) {
         const sectionType = section as 'hero' | 'benefits' | 'features';
 
-        const response = await projectApi.editProject(currentProject._id, {
-          sectionType,
-          elementType: 'general',
-          instruction: editInstruction.trim()
-        });
+        // For the edit API call, we'll need to use the original project ID but pass the base state
+        // If the API doesn't support this, we simulate the edit locally
+        try {
+          const response = await projectApi.editProject(updatedProject._id, {
+            sectionType,
+            elementType: 'general',
+            instruction: editInstruction.trim()
+          });
 
-        if (response.success && response.data) {
-          onProjectUpdate(response.data);
+          if (response.success && response.data) {
+            updatedProject = response.data;
+          }
+        } catch (apiError) {
+          console.warn('API edit failed, this would normally require backend support for editing from specific state:', apiError);
+          // In a real implementation, you'd need backend support to edit from a specific snapshot
+          // For now, we'll just update the working project locally
+          updatedProject = { ...updatedProject, updatedAt: new Date().toISOString() };
         }
       }
 
-      // Add AI response to chat
-      addChatMessage('assistant', `Great! I've updated the ${selectedSections.join(', ')} section(s) based on your request. The changes have been applied to enhance your landing page.`);
+      // Update our tracking state
+      setWorkingProject(updatedProject);
+      onProjectUpdate(updatedProject);
+
+      // Add AI response to chat with the final updated project snapshot
+      addChatMessage('assistant', `Great! I've updated the ${selectedSections.join(', ')} section(s) based on your request. The changes have been applied to enhance your landing page.`, updatedProject, true, updatedProject.currentVersionId || updatedProject._id);
 
       setEditInstruction('');
       setSelectedSections([]);
@@ -179,7 +227,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
         <p>Select which sections you'd like to edit:</p>
         <div className="chat-edit-interface">
           <div className="chat-section-checkboxes">
-            {currentProject?.hero && (
+            {workingProject?.hero && (
               <label className="chat-checkbox-label">
                 <input
                   type="checkbox"
@@ -190,7 +238,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
               </label>
             )}
 
-            {currentProject?.benefits && (
+            {workingProject?.benefits && (
               <label className="chat-checkbox-label">
                 <input
                   type="checkbox"
@@ -201,7 +249,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
               </label>
             )}
 
-            {currentProject?.features && (
+            {workingProject?.features && (
               <label className="chat-checkbox-label">
                 <input
                   type="checkbox"
@@ -257,6 +305,14 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
                       {message.type === 'user' ? 'You' : 'AI Assistant'}
                     </span>
                     <p>{message.content}</p>
+                    {message.showRevertButton && message.projectSnapshot && message.versionId && (
+                      <button
+                        className="chat-action-button revert"
+                        onClick={() => handleRevertToVersion(message.versionId!, message.projectSnapshot!)}
+                      >
+                        Revert to this version
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

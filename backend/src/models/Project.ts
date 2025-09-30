@@ -77,11 +77,8 @@ export interface IEditHistory {
 export interface IProject extends Document {
   title: string;
   originalPrompt: string;
-  hero: IHeroSection;
-  benefits: IBenefitsSection;
-  features: IFeaturesSection;
-  designSystem: IDesignSystem;
-  editHistory: IEditHistory[];
+  currentVersionId?: string;
+  ownerId?: string;
   isGenerating: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -181,23 +178,14 @@ const ProjectSchema: Schema = new Schema({
     required: [true, 'Original prompt is required'],
     trim: true
   },
-  hero: {
-    type: HeroSectionSchema,
+  currentVersionId: {
+    type: String,
     required: false
   },
-  benefits: {
-    type: BenefitsSectionSchema,
+  ownerId: {
+    type: String,
     required: false
   },
-  features: {
-    type: FeaturesSectionSchema,
-    required: false
-  },
-  designSystem: {
-    type: DesignSystemSchema,
-    required: false
-  },
-  editHistory: [EditHistorySchema],
   isGenerating: {
     type: Boolean,
     default: false

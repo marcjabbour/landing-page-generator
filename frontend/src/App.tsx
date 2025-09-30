@@ -17,6 +17,7 @@ export interface Project {
   _id: string;
   title: string;
   originalPrompt: string;
+  currentVersionId?: string;
   hero?: {
     title: string;
     description: string;

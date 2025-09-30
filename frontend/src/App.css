@@ -345,6 +345,20 @@
   border-color: #777;
 }
 
+.chat-action-button.revert {
+  background: #6366f1;
+  color: white;
+  border-color: #4f46e5;
+  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.chat-action-button.revert:hover {
+  background: #4f46e5;
+  border-color: #4338ca;
+}
+
 /* Chat Edit Interface */
 .chat-edit-interface {
   margin-top: 0.75rem;
