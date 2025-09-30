@@ -163,7 +163,31 @@ IMPORTANT: Ensure proper color contrast:
     currentContent: any,
     editInstruction: string
   ): Promise<any> {
-    const prompt = `
+    // Check if this is an image-related request for hero section
+    const isImageRequest = sectionType === 'hero' &&
+      (editInstruction.toLowerCase().includes('image') ||
+       editInstruction.toLowerCase().includes('picture') ||
+       editInstruction.toLowerCase().includes('photo') ||
+       editInstruction.toLowerCase().includes('visual') ||
+       editInstruction.toLowerCase().includes('background'));
+
+    // Enhanced prompt for image-related requests
+    const prompt = isImageRequest ? `
+Current ${sectionType} section content:
+${JSON.stringify(currentContent, null, 2)}
+
+User wants to edit the "${elementType}" with this instruction: "${editInstruction}"
+
+IMPORTANT: If the user is requesting a new image, change in image, or describing what the image should look like, you MUST update the "backgroundImage" field with a detailed description for image generation (NOT a URL).
+
+Examples:
+- "regenerate image" → use current description or create one based on hero content
+- "make the image show a coffee shop" → set backgroundImage to "Modern coffee shop interior with warm lighting and customers"
+- "change image to sunset" → set backgroundImage to "Beautiful sunset landscape with warm colors"
+
+Return the complete updated ${sectionType} section as JSON, modifying what the user requested while keeping everything else the same.
+
+${this.getSectionSchema(sectionType)}` : `
 Current ${sectionType} section content:
 ${JSON.stringify(currentContent, null, 2)}
 
@@ -176,9 +200,76 @@ ${this.getSectionSchema(sectionType)}`;
     const response = await this.callOpenAI(prompt);
 
     try {
-      return JSON.parse(response);
+      const updatedContent = JSON.parse(response);
+
+      // If this is a hero section with image changes, generate a new image
+      if (isImageRequest && sectionType === 'hero') {
+        try {
+          let imageDescription: string;
+
+          // Priority 1: Check if AI extracted a new description from user's instruction
+          if (updatedContent.backgroundImage &&
+              typeof updatedContent.backgroundImage === 'string' &&
+              !updatedContent.backgroundImage.startsWith('http') &&
+              updatedContent.backgroundImage !== currentContent.backgroundImage) {
+            imageDescription = updatedContent.backgroundImage;
+          }
+          // Priority 2: Extract description directly from user instruction if it contains image details
+          else if (this.containsImageDescription(editInstruction)) {
+            imageDescription = this.extractImageDescription(editInstruction, updatedContent.title || currentContent.title);
+          }
+          // Priority 3: Use current description if available and not a URL
+          else if (currentContent.backgroundImage &&
+                   typeof currentContent.backgroundImage === 'string' &&
+                   !currentContent.backgroundImage.startsWith('http')) {
+            imageDescription = currentContent.backgroundImage;
+          }
+          // Priority 4: Create description from hero content
+          else {
+            imageDescription = `Professional hero image for ${updatedContent.title || currentContent.title}. ${updatedContent.description || currentContent.description}`;
+          }
+
+          const newImageUrl = await this.generateHeroImage(imageDescription);
+          if (newImageUrl) {
+            updatedContent.backgroundImage = newImageUrl;
+          } else {
+            // If image generation failed, keep existing image or set placeholder
+            updatedContent.backgroundImage = currentContent.backgroundImage || null;
+          }
+        } catch (imageError) {
+          console.error('Failed to regenerate hero image:', imageError);
+          // Keep the existing image on failure
+          updatedContent.backgroundImage = currentContent.backgroundImage;
+        }
+      }
+
+      return updatedContent;
     } catch (error) {
       throw new Error('Failed to parse AI edit response as JSON');
+    }
+  }
+
+  private static containsImageDescription(instruction: string): boolean {
+    const imageKeywords = ['show', 'display', 'picture of', 'image of', 'background with', 'scene with', 'featuring'];
+    const lowerInstruction = instruction.toLowerCase();
+    return imageKeywords.some(keyword => lowerInstruction.includes(keyword));
+  }
+
+  private static extractImageDescription(instruction: string, heroTitle: string): string {
+    // Try to extract meaningful image description from user instruction
+    const lowerInstruction = instruction.toLowerCase();
+
+    // Remove common instruction prefixes to get to the actual description
+    const cleanedInstruction = instruction
+      .replace(/^(regenerate|generate|create|make|change|update)\s+(the\s+)?(image|picture|photo|background)\s+(to\s+|with\s+|of\s+|showing\s+)?/i, '')
+      .replace(/^(show|display)\s+/i, '')
+      .trim();
+
+    // If we extracted something meaningful, use it, otherwise fallback
+    if (cleanedInstruction.length > 5) {
+      return `Professional hero image: ${cleanedInstruction}. High quality, suitable for business website.`;
+    } else {
+      return `Professional hero image for ${heroTitle}. Modern, clean, high-quality business visual.`;
     }
   }
 

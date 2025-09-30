@@ -196,7 +196,7 @@ router.post('/generate', async (req, res) => {
         updateSectionStylesFromDesignSystem(versionData);
 
         // Generate hero background image if description is provided
-        if (generatedContent.hero.backgroundImage) {
+       if (generatedContent.hero.backgroundImage) {
           const imageUrl = await AIService.generateHeroImage(generatedContent.hero.backgroundImage);
           if (imageUrl) {
             versionData.hero.backgroundImage = imageUrl;
@@ -245,6 +245,7 @@ router.post('/generate', async (req, res) => {
 router.post('/:id/edit', async (req, res) => {
   try {
     const { sectionType, elementType, instruction } = req.body;
+    console.log('AAA: editFromVersion', sectionType, elementType, instruction);
 
     if (!sectionType || !elementType || !instruction) {
       return res.status(400).json({
