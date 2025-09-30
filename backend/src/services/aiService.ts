@@ -61,7 +61,14 @@ Return a JSON object with this exact structure:
     "description": "Engaging description that explains the value proposition (max 150 chars)",
     "ctaText": "Action-oriented button text (max 20 chars)",
     "ctaUrl": "#",
-    "backgroundImage": "Brief description for hero background image (e.g., 'Modern coffee shop interior with warm lighting')"
+    "backgroundImage": "Brief description for hero background image (e.g., 'Modern coffee shop interior with warm lighting')",
+    "style": {
+      "gradientStart": "#hex-color (hero section gradient start)",
+      "gradientEnd": "#hex-color (hero section gradient end)",
+      "textColor": "#ffffff (hero text color)",
+      "titleColor": "#ffffff (hero title color)",
+      "accentColor": "#hex-color (hero CTA button color)"
+    }
   },
   "benefits": {
     "title": "Why Choose Us section title",
@@ -82,7 +89,14 @@ Return a JSON object with this exact structure:
         "description": "Clear explanation of this benefit",
         "icon": "🎯"
       }
-    ]
+    ],
+    "style": {
+      "gradientStart": "#hex-color (benefits section gradient start)",
+      "gradientEnd": "#hex-color (benefits section gradient end)",
+      "textColor": "#ffffff (benefits text color)",
+      "titleColor": "#ffffff (benefits title color)",
+      "accentColor": "#hex-color (benefits accent color)"
+    }
   },
   "features": {
     "title": "Features section title",
@@ -93,7 +107,14 @@ Return a JSON object with this exact structure:
       "Feature 3 description",
       "Feature 4 description",
       "Feature 5 description"
-    ]
+    ],
+    "style": {
+      "gradientStart": "#hex-color (features section gradient start)",
+      "gradientEnd": "#hex-color (features section gradient end)",
+      "textColor": "#ffffff (features text color)",
+      "titleColor": "#ffffff (features title color)",
+      "accentColor": "#hex-color (features accent color)"
+    }
   },
   "designSystem": {
     "colorScheme": {
@@ -183,13 +204,13 @@ ${this.getSectionSchema(sectionType)}`;
   private static getSectionSchema(sectionType: string): string {
     switch (sectionType) {
       case 'hero':
-        return `Return JSON matching: {"title": string, "description": string, "ctaText": string, "ctaUrl": string, "backgroundImage": string}`;
+        return `Return JSON matching: {"title": string, "description": string, "ctaText": string, "ctaUrl": string, "backgroundImage": string, "style": {"gradientStart": string, "gradientEnd": string, "textColor": string, "titleColor": string, "accentColor": string}}`;
       case 'benefits':
-        return `Return JSON matching: {"title": string, "description": string, "benefits": [{"title": string, "description": string, "icon": string}]}`;
+        return `Return JSON matching: {"title": string, "description": string, "benefits": [{"title": string, "description": string, "icon": string}], "style": {"gradientStart": string, "gradientEnd": string, "textColor": string, "titleColor": string, "accentColor": string}}`;
       case 'features':
-        return `Return JSON matching: {"title": string, "description": string, "features": [string]}`;
+        return `Return JSON matching: {"title": string, "description": string, "features": [string], "style": {"gradientStart": string, "gradientEnd": string, "textColor": string, "titleColor": string, "accentColor": string}}`;
       case 'design':
-        return `Return JSON matching: {"colorScheme": {"primary": string, "secondary": string, "accent": string, "background": string, "text": string, "textLight": string}, "typography": {"headingFont": string, "bodyFont": string, "headingFontUrl": string, "bodyFontUrl": string}, "style": string, "industry": string}`;
+        return `Return JSON matching: {"colorScheme": {"primary": string, "secondary": string, "accent": string, "background": string, "text": string, "textLight": string, "benefitsGradientStart": string, "benefitsGradientEnd": string, "featuresGradientStart": string, "featuresGradientEnd": string}, "typography": {"headingFont": string, "bodyFont": string, "headingFontUrl": string, "bodyFontUrl": string}, "style": string, "industry": string}`;
       default:
         return '';
     }

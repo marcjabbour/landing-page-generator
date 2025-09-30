@@ -4,6 +4,15 @@ import { healthCheck } from './services/api';
 import InputSidebar from './components/InputSidebar';
 import ContentDisplay from './components/ContentDisplay';
 
+interface SectionStyle {
+  background?: string;
+  gradientStart?: string;
+  gradientEnd?: string;
+  textColor?: string;
+  titleColor?: string;
+  accentColor?: string;
+}
+
 export interface Project {
   _id: string;
   title: string;
@@ -14,6 +23,7 @@ export interface Project {
     ctaText: string;
     ctaUrl?: string;
     backgroundImage?: string;
+    style?: SectionStyle;
   };
   benefits?: {
     title: string;
@@ -23,11 +33,13 @@ export interface Project {
       description: string;
       icon?: string;
     }>;
+    style?: SectionStyle;
   };
   features?: {
     title: string;
     description: string;
     features: string[];
+    style?: SectionStyle;
   };
   designSystem?: {
     colorScheme: {

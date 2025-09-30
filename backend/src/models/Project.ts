@@ -1,11 +1,21 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export interface ISectionStyle {
+  background?: string;
+  gradientStart?: string;
+  gradientEnd?: string;
+  textColor?: string;
+  titleColor?: string;
+  accentColor?: string;
+}
+
 export interface IHeroSection {
   title: string;
   description: string;
   ctaText: string;
   ctaUrl?: string;
   backgroundImage?: string;
+  style?: ISectionStyle;
 }
 
 export interface IBenefit {
@@ -18,12 +28,14 @@ export interface IBenefitsSection {
   title: string;
   description: string;
   benefits: IBenefit[];
+  style?: ISectionStyle;
 }
 
 export interface IFeaturesSection {
   title: string;
   description: string;
   features: string[];
+  style?: ISectionStyle;
 }
 
 export interface IColorScheme {
@@ -75,12 +87,22 @@ export interface IProject extends Document {
   updatedAt: Date;
 }
 
+const SectionStyleSchema = new Schema({
+  background: { type: String },
+  gradientStart: { type: String },
+  gradientEnd: { type: String },
+  textColor: { type: String },
+  titleColor: { type: String },
+  accentColor: { type: String }
+}, { _id: false });
+
 const HeroSectionSchema = new Schema({
   title: { type: String, required: true },
   description: { type: String, required: true },
   ctaText: { type: String, required: true },
   ctaUrl: { type: String, default: '#' },
-  backgroundImage: { type: String }
+  backgroundImage: { type: String },
+  style: SectionStyleSchema
 }, { _id: false });
 
 const BenefitSchema = new Schema({
@@ -92,13 +114,15 @@ const BenefitSchema = new Schema({
 const BenefitsSectionSchema = new Schema({
   title: { type: String, required: true },
   description: { type: String, required: true },
-  benefits: [BenefitSchema]
+  benefits: [BenefitSchema],
+  style: SectionStyleSchema
 }, { _id: false });
 
 const FeaturesSectionSchema = new Schema({
   title: { type: String, required: true },
   description: { type: String, required: true },
-  features: [{ type: String, required: true }]
+  features: [{ type: String, required: true }],
+  style: SectionStyleSchema
 }, { _id: false });
 
 const ColorSchemeSchema = new Schema({

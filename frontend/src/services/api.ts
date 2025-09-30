@@ -61,6 +61,15 @@ export const healthCheck = async (): Promise<{ message: string }> => {
   return response.data;
 };
 
+interface SectionStyle {
+  background?: string;
+  gradientStart?: string;
+  gradientEnd?: string;
+  textColor?: string;
+  titleColor?: string;
+  accentColor?: string;
+}
+
 export interface ProjectData {
   _id: string;
   title: string;
@@ -71,6 +80,7 @@ export interface ProjectData {
     ctaText: string;
     ctaUrl?: string;
     backgroundImage?: string;
+    style?: SectionStyle;
   };
   benefits?: {
     title: string;
@@ -80,11 +90,13 @@ export interface ProjectData {
       description: string;
       icon?: string;
     }>;
+    style?: SectionStyle;
   };
   features?: {
     title: string;
     description: string;
     features: string[];
+    style?: SectionStyle;
   };
   designSystem?: {
     colorScheme: {

@@ -69,8 +69,8 @@ const ContentDisplay: React.FC<ContentDisplayProps> = ({
 
   // Apply design system when project changes
   useEffect(() => {
-    if (project?.designSystem) {
-      DynamicStyleManager.injectDesignSystem(project.designSystem);
+    if (project) {
+      DynamicStyleManager.injectProjectStyles(project);
     } else {
       DynamicStyleManager.removeInjectedStyles();
     }
@@ -79,7 +79,7 @@ const ContentDisplay: React.FC<ContentDisplayProps> = ({
     return () => {
       DynamicStyleManager.removeInjectedStyles();
     };
-  }, [project?.designSystem]);
+  }, [project]);
 
   if (!project) {
     return (

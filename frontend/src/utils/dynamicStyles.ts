@@ -1,3 +1,12 @@
+interface SectionStyle {
+  background?: string;
+  gradientStart?: string;
+  gradientEnd?: string;
+  textColor?: string;
+  titleColor?: string;
+  accentColor?: string;
+}
+
 export interface DesignSystem {
   colorScheme: {
     primary: string;
@@ -21,9 +30,23 @@ export interface DesignSystem {
   industry: string;
 }
 
+export interface ProjectWithStyles {
+  hero?: { style?: SectionStyle };
+  benefits?: { style?: SectionStyle };
+  features?: { style?: SectionStyle };
+  designSystem?: DesignSystem;
+}
+
 export class DynamicStyleManager {
   private static injectedStyleId = 'dynamic-landing-styles';
   private static injectedFontsId = 'dynamic-google-fonts';
+
+  static injectProjectStyles(project: ProjectWithStyles): void {
+    if (project.designSystem) {
+      this.injectGoogleFonts(project.designSystem.typography);
+    }
+    this.injectSectionStyles(project);
+  }
 
   static injectDesignSystem(designSystem: DesignSystem): void {
     this.injectGoogleFonts(designSystem.typography);
@@ -53,6 +76,135 @@ export class DynamicStyleManager {
       link.href = fonts[0]; // Use the first font URL, modify if needed for multiple
       document.head.appendChild(link);
     }
+  }
+
+  private static injectSectionStyles(project: ProjectWithStyles): void {
+    // Remove existing styles
+    const existingStyle = document.getElementById(this.injectedStyleId);
+    if (existingStyle) {
+      existingStyle.remove();
+    }
+
+    const css = this.generateSectionCSS(project);
+
+    // Create and inject style element
+    const styleElement = document.createElement('style');
+    styleElement.id = this.injectedStyleId;
+    styleElement.textContent = css;
+    document.head.appendChild(styleElement);
+  }
+
+  private static generateSectionCSS(project: ProjectWithStyles): string {
+    let css = '';
+
+    // Base typography from design system
+    if (project.designSystem?.typography) {
+      const { typography } = project.designSystem;
+      css += `
+        :root {
+          --font-heading: '${typography.headingFont}', sans-serif;
+          --font-body: '${typography.bodyFont}', sans-serif;
+        }
+      `;
+    }
+
+    // Get fallback colors from design system for backward compatibility
+    const fallbackColors = this.getFallbackColors(project);
+
+    // Hero section styles - use section styles if available, otherwise fall back to design system
+    const heroStyle = {
+      gradientStart: project.hero?.style?.gradientStart || fallbackColors.primary,
+      gradientEnd: project.hero?.style?.gradientEnd || fallbackColors.secondary,
+      titleColor: project.hero?.style?.titleColor || '#ffffff',
+      textColor: project.hero?.style?.textColor || 'rgba(255, 255, 255, 0.9)',
+      accentColor: project.hero?.style?.accentColor || fallbackColors.accent
+    };
+
+    css += `
+      .hero-content {
+        background: linear-gradient(135deg, ${heroStyle.gradientStart}, ${heroStyle.gradientEnd}) !important;
+      }
+      .hero-title {
+        font-family: var(--font-heading) !important;
+        color: ${heroStyle.titleColor} !important;
+      }
+      .hero-description {
+        font-family: var(--font-body) !important;
+        color: ${heroStyle.textColor} !important;
+      }
+      .hero-cta {
+        background: ${heroStyle.accentColor} !important;
+        font-family: var(--font-body) !important;
+        border: none !important;
+        font-weight: 600 !important;
+      }
+      .hero-cta:hover {
+        background: ${this.darkenColor(heroStyle.accentColor, 10)} !important;
+      }
+    `;
+
+    // Benefits section styles
+    const benefitsStyle = {
+      gradientStart: project.benefits?.style?.gradientStart || fallbackColors.benefitsGradientStart || fallbackColors.primary,
+      gradientEnd: project.benefits?.style?.gradientEnd || fallbackColors.benefitsGradientEnd || fallbackColors.accent,
+      titleColor: project.benefits?.style?.titleColor || '#ffffff',
+      textColor: project.benefits?.style?.textColor || 'rgba(255, 255, 255, 0.9)',
+      accentColor: project.benefits?.style?.accentColor || fallbackColors.accent
+    };
+
+    css += `
+      .benefits-section {
+        background: linear-gradient(135deg, ${benefitsStyle.gradientStart}, ${benefitsStyle.gradientEnd}) !important;
+      }
+      .benefits-title {
+        font-family: var(--font-heading) !important;
+        color: ${benefitsStyle.titleColor} !important;
+      }
+      .benefits-description {
+        font-family: var(--font-body) !important;
+        color: ${benefitsStyle.textColor} !important;
+      }
+    `;
+
+    // Features section styles
+    const featuresStyle = {
+      gradientStart: project.features?.style?.gradientStart || fallbackColors.featuresGradientStart || fallbackColors.secondary,
+      gradientEnd: project.features?.style?.gradientEnd || fallbackColors.featuresGradientEnd || fallbackColors.primary,
+      titleColor: project.features?.style?.titleColor || '#ffffff',
+      textColor: project.features?.style?.textColor || 'rgba(255, 255, 255, 0.9)',
+      accentColor: project.features?.style?.accentColor || fallbackColors.accent
+    };
+
+    css += `
+      .features-section {
+        background: linear-gradient(135deg, ${featuresStyle.gradientStart}, ${featuresStyle.gradientEnd}) !important;
+      }
+      .features-title {
+        font-family: var(--font-heading) !important;
+        color: ${featuresStyle.titleColor} !important;
+      }
+      .features-description {
+        font-family: var(--font-body) !important;
+        color: ${featuresStyle.textColor} !important;
+      }
+      .feature-item:before {
+        color: ${featuresStyle.accentColor} !important;
+      }
+    `;
+
+    return css;
+  }
+
+  private static getFallbackColors(project: ProjectWithStyles) {
+    return {
+      primary: project.designSystem?.colorScheme?.primary || '#667eea',
+      secondary: project.designSystem?.colorScheme?.secondary || '#764ba2',
+      accent: project.designSystem?.colorScheme?.accent || '#007bff',
+      benefitsGradientStart: project.designSystem?.colorScheme?.benefitsGradientStart,
+      benefitsGradientEnd: project.designSystem?.colorScheme?.benefitsGradientEnd,
+      featuresGradientStart: project.designSystem?.colorScheme?.featuresGradientStart,
+      featuresGradientEnd: project.designSystem?.colorScheme?.featuresGradientEnd
+    };
   }
 
   private static injectCustomCSS(designSystem: DesignSystem): void {

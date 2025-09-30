@@ -4,6 +4,49 @@ import { AIService } from '../services/aiService';
 
 const router = express.Router();
 
+// Function to intelligently update section styles based on design system changes
+function updateSectionStylesFromDesignSystem(project: any) {
+  if (!project.designSystem?.colorScheme) return;
+
+  const { colorScheme } = project.designSystem;
+
+  // Update design system gradient fields to ensure consistency
+  colorScheme.benefitsGradientStart = colorScheme.primary;
+  colorScheme.benefitsGradientEnd = colorScheme.accent;
+  colorScheme.featuresGradientStart = colorScheme.secondary;
+  colorScheme.featuresGradientEnd = colorScheme.primary;
+
+  // Update Hero section style
+  if (project.hero) {
+    if (!project.hero.style) project.hero.style = {};
+    project.hero.style.gradientStart = colorScheme.primary;
+    project.hero.style.gradientEnd = colorScheme.secondary;
+    project.hero.style.titleColor = '#ffffff';
+    project.hero.style.textColor = 'rgba(255, 255, 255, 0.9)';
+    project.hero.style.accentColor = colorScheme.accent;
+  }
+
+  // Update Benefits section style
+  if (project.benefits) {
+    if (!project.benefits.style) project.benefits.style = {};
+    project.benefits.style.gradientStart = colorScheme.primary;
+    project.benefits.style.gradientEnd = colorScheme.accent;
+    project.benefits.style.titleColor = '#ffffff';
+    project.benefits.style.textColor = 'rgba(255, 255, 255, 0.9)';
+    project.benefits.style.accentColor = colorScheme.accent;
+  }
+
+  // Update Features section style
+  if (project.features) {
+    if (!project.features.style) project.features.style = {};
+    project.features.style.gradientStart = colorScheme.secondary;
+    project.features.style.gradientEnd = colorScheme.primary;
+    project.features.style.titleColor = '#ffffff';
+    project.features.style.textColor = 'rgba(255, 255, 255, 0.9)';
+    project.features.style.accentColor = colorScheme.accent;
+  }
+}
+
 // Get all projects
 router.get('/', async (req, res) => {
   try {
@@ -79,6 +122,9 @@ router.post('/generate', async (req, res) => {
         project.benefits = generatedContent.benefits;
         project.features = generatedContent.features;
         project.designSystem = generatedContent.designSystem;
+
+        // Update section styles to match the generated design system
+        updateSectionStylesFromDesignSystem(project);
 
         // Generate hero background image if description is provided
         if (generatedContent.hero.backgroundImage) {
@@ -198,6 +244,8 @@ router.post('/:id/edit', async (req, res) => {
         break;
       case 'design':
         project.designSystem = updatedContent;
+        // Update section styles to match new design system
+        updateSectionStylesFromDesignSystem(project);
         break;
     }
 
