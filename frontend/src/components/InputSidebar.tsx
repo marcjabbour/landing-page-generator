@@ -75,8 +75,20 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
 
     setIsEditing(true);
     try {
+      // Determine section type based on instruction content
+      let sectionType: 'hero' | 'benefits' | 'features' | 'design' = 'hero';
+      const instruction = editInstruction.toLowerCase();
+
+      if (instruction.includes('color') || instruction.includes('font') || instruction.includes('style') || instruction.includes('design')) {
+        sectionType = 'design';
+      } else if (instruction.includes('benefit')) {
+        sectionType = 'benefits';
+      } else if (instruction.includes('feature')) {
+        sectionType = 'features';
+      }
+
       const response = await projectApi.editProject(currentProject._id, {
-        sectionType: 'hero', // For now, default to hero
+        sectionType,
         elementType: 'general',
         instruction: editInstruction.trim()
       });
@@ -129,6 +141,29 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
               <p className="original-prompt">
                 "{currentProject.originalPrompt}"
               </p>
+              {currentProject.designSystem && (
+                <div className="design-info">
+                  <p><strong>Style:</strong> {currentProject.designSystem.style}</p>
+                  <p><strong>Industry:</strong> {currentProject.designSystem.industry}</p>
+                  <div className="color-preview">
+                    <span
+                      className="color-swatch"
+                      style={{ backgroundColor: currentProject.designSystem.colorScheme.primary }}
+                      title="Primary Color"
+                    ></span>
+                    <span
+                      className="color-swatch"
+                      style={{ backgroundColor: currentProject.designSystem.colorScheme.secondary }}
+                      title="Secondary Color"
+                    ></span>
+                    <span
+                      className="color-swatch"
+                      style={{ backgroundColor: currentProject.designSystem.colorScheme.accent }}
+                      title="Accent Color"
+                    ></span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="edit-section">
@@ -138,7 +173,7 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
                   className="edit-input"
                   value={editInstruction}
                   onChange={(e) => setEditInstruction(e.target.value)}
-                  placeholder="e.g., Make the hero title more professional, or change the second benefit to focus on speed..."
+                  placeholder="e.g., Make the hero title more professional, change the color scheme to be more corporate, or use a more playful font..."
                   rows={3}
                   disabled={isEditing}
                 />

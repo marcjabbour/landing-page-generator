@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { IHeroSection, IBenefitsSection, IFeaturesSection } from '../models/Project';
+import { IHeroSection, IBenefitsSection, IFeaturesSection, IDesignSystem } from '../models/Project';
 
 let openai: OpenAI | null = null;
 
@@ -19,6 +19,7 @@ export interface GeneratedContent {
   hero: IHeroSection;
   benefits: IBenefitsSection;
   features: IFeaturesSection;
+  designSystem: IDesignSystem;
 }
 
 export class AIService {
@@ -44,7 +45,14 @@ export class AIService {
 
   static async generateInitialContent(userPrompt: string): Promise<GeneratedContent> {
     const prompt = `
-Generate landing page content for: "${userPrompt}"
+Generate a complete landing page with design system for: "${userPrompt}"
+
+Analyze the business/product and determine:
+1. Industry type (e.g., tech, food, healthcare, etc.)
+2. Appropriate design style (modern, classic, minimalist, bold, elegant, playful)
+3. Color scheme that matches the brand personality
+4. Typography that fits the industry and style
+5. Hero background image concept
 
 Return a JSON object with this exact structure:
 {
@@ -52,7 +60,8 @@ Return a JSON object with this exact structure:
     "title": "Compelling main headline (max 60 chars)",
     "description": "Engaging description that explains the value proposition (max 150 chars)",
     "ctaText": "Action-oriented button text (max 20 chars)",
-    "ctaUrl": "#"
+    "ctaUrl": "#",
+    "backgroundImage": "Brief description for hero background image (e.g., 'Modern coffee shop interior with warm lighting')"
   },
   "benefits": {
     "title": "Why Choose Us section title",
@@ -85,10 +94,38 @@ Return a JSON object with this exact structure:
       "Feature 4 description",
       "Feature 5 description"
     ]
+  },
+  "designSystem": {
+    "colorScheme": {
+      "primary": "#hex-color (main brand color)",
+      "secondary": "#hex-color (complementary color)",
+      "accent": "#hex-color (call-to-action color)",
+      "background": "#ffffff (always use white or very light colors for card backgrounds)",
+      "text": "#hex-color (dark color for readability, must contrast well with background)",
+      "textLight": "#hex-color (medium dark color for secondary text)",
+      "benefitsGradientStart": "#hex-color (benefits section gradient start)",
+      "benefitsGradientEnd": "#hex-color (benefits section gradient end)",
+      "featuresGradientStart": "#hex-color (features section gradient start)",
+      "featuresGradientEnd": "#hex-color (features section gradient end)"
+    },
+    "typography": {
+      "headingFont": "Google Font name for headings",
+      "bodyFont": "Google Font name for body text",
+      "headingFontUrl": "https://fonts.googleapis.com/css2?family=Font+Name:wght@400;600;700&display=swap",
+      "bodyFontUrl": "https://fonts.googleapis.com/css2?family=Font+Name:wght@300;400;500&display=swap"
+    },
+    "style": "modern|classic|minimalist|bold|elegant|playful",
+    "industry": "industry category"
   }
 }
 
-Make the content professional, engaging, and relevant to the business/product described.`;
+Choose colors and fonts that authentically represent the business type and create a cohesive, professional brand experience.
+
+IMPORTANT: Ensure proper color contrast:
+- Background should always be white (#ffffff) or very light colors for readability
+- Text colors should be dark (#2c3e50 or similar) to contrast well with light backgrounds
+- Never use similar colors for background and text
+- Test accessibility by ensuring at least 4.5:1 contrast ratio`;
 
     const response = await this.callOpenAI(prompt);
 
@@ -100,7 +137,7 @@ Make the content professional, engaging, and relevant to the business/product de
   }
 
   static async editSection(
-    sectionType: 'hero' | 'benefits' | 'features',
+    sectionType: 'hero' | 'benefits' | 'features' | 'design',
     elementType: string,
     currentContent: any,
     editInstruction: string
@@ -124,14 +161,35 @@ ${this.getSectionSchema(sectionType)}`;
     }
   }
 
+  static async generateHeroImage(imageDescription: string): Promise<string | null> {
+    try {
+      const client = getOpenAIClient();
+
+      const response = await client.images.generate({
+        model: "dall-e-3",
+        prompt: `Create a professional background image: ${imageDescription}. Style: clean, modern, high-quality, suitable for business website. No text overlays.`,
+        size: "1792x1024",
+        quality: "standard",
+        n: 1,
+      });
+
+      return response.data?.[0]?.url ?? null;
+    } catch (error) {
+      console.error('Image generation failed:', error);
+      return null; // Gracefully handle image generation failures
+    }
+  }
+
   private static getSectionSchema(sectionType: string): string {
     switch (sectionType) {
       case 'hero':
-        return `Return JSON matching: {"title": string, "description": string, "ctaText": string, "ctaUrl": string}`;
+        return `Return JSON matching: {"title": string, "description": string, "ctaText": string, "ctaUrl": string, "backgroundImage": string}`;
       case 'benefits':
         return `Return JSON matching: {"title": string, "description": string, "benefits": [{"title": string, "description": string, "icon": string}]}`;
       case 'features':
         return `Return JSON matching: {"title": string, "description": string, "features": [string]}`;
+      case 'design':
+        return `Return JSON matching: {"colorScheme": {"primary": string, "secondary": string, "accent": string, "background": string, "text": string, "textLight": string}, "typography": {"headingFont": string, "bodyFont": string, "headingFontUrl": string, "bodyFontUrl": string}, "style": string, "industry": string}`;
       default:
         return '';
     }

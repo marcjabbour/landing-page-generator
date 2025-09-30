@@ -70,6 +70,7 @@ export interface ProjectData {
     description: string;
     ctaText: string;
     ctaUrl?: string;
+    backgroundImage?: string;
   };
   benefits?: {
     title: string;
@@ -85,6 +86,28 @@ export interface ProjectData {
     description: string;
     features: string[];
   };
+  designSystem?: {
+    colorScheme: {
+      primary: string;
+      secondary: string;
+      accent: string;
+      background: string;
+      text: string;
+      textLight: string;
+      benefitsGradientStart: string;
+      benefitsGradientEnd: string;
+      featuresGradientStart: string;
+      featuresGradientEnd: string;
+    };
+    typography: {
+      headingFont: string;
+      bodyFont: string;
+      headingFontUrl?: string;
+      bodyFontUrl?: string;
+    };
+    style: 'modern' | 'classic' | 'minimalist' | 'bold' | 'elegant' | 'playful';
+    industry: string;
+  };
   isGenerating: boolean;
   createdAt: string;
   updatedAt: string;
@@ -96,7 +119,7 @@ export interface GenerateProjectData {
 }
 
 export interface EditProjectData {
-  sectionType: 'hero' | 'benefits' | 'features';
+  sectionType: 'hero' | 'benefits' | 'features' | 'design';
   elementType: string;
   instruction: string;
 }

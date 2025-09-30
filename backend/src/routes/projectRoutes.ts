@@ -78,8 +78,17 @@ router.post('/generate', async (req, res) => {
         project.hero = generatedContent.hero;
         project.benefits = generatedContent.benefits;
         project.features = generatedContent.features;
-        project.isGenerating = false;
+        project.designSystem = generatedContent.designSystem;
 
+        // Generate hero background image if description is provided
+        if (generatedContent.hero.backgroundImage) {
+          const imageUrl = await AIService.generateHeroImage(generatedContent.hero.backgroundImage);
+          if (imageUrl) {
+            project.hero.backgroundImage = imageUrl;
+          }
+        }
+
+        project.isGenerating = false;
         await project.save();
       } catch (error) {
         console.error('AI generation failed:', error);
@@ -141,6 +150,9 @@ router.post('/:id/edit', async (req, res) => {
       case 'features':
         currentContent = project.features;
         break;
+      case 'design':
+        currentContent = project.designSystem;
+        break;
       default:
         return res.status(400).json({
           success: false,
@@ -183,6 +195,9 @@ router.post('/:id/edit', async (req, res) => {
         break;
       case 'features':
         project.features = updatedContent;
+        break;
+      case 'design':
+        project.designSystem = updatedContent;
         break;
     }
 

@@ -13,6 +13,7 @@ export interface Project {
     description: string;
     ctaText: string;
     ctaUrl?: string;
+    backgroundImage?: string;
   };
   benefits?: {
     title: string;
@@ -27,6 +28,28 @@ export interface Project {
     title: string;
     description: string;
     features: string[];
+  };
+  designSystem?: {
+    colorScheme: {
+      primary: string;
+      secondary: string;
+      accent: string;
+      background: string;
+      text: string;
+      textLight: string;
+      benefitsGradientStart: string;
+      benefitsGradientEnd: string;
+      featuresGradientStart: string;
+      featuresGradientEnd: string;
+    };
+    typography: {
+      headingFont: string;
+      bodyFont: string;
+      headingFontUrl?: string;
+      bodyFontUrl?: string;
+    };
+    style: 'modern' | 'classic' | 'minimalist' | 'bold' | 'elegant' | 'playful';
+    industry: string;
   };
   isGenerating: boolean;
   createdAt: string;
