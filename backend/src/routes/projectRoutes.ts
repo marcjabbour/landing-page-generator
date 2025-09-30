@@ -205,7 +205,7 @@ router.post('/generate', async (req, res) => {
 
         // Create the first version
         const firstVersion = new ProjectVersion({
-          projectId: String(project._id),
+          projectId: String(project._id as any),
           versionNumber: 1,
           hero: versionData.hero,
           benefits: versionData.benefits,
@@ -218,7 +218,7 @@ router.post('/generate', async (req, res) => {
         await firstVersion.save();
 
         // Update project to point to the first version
-        project.currentVersionId = String(firstVersion._id);
+        project.currentVersionId = String(firstVersion._id as any);
         project.isGenerating = false;
         await project.save();
       } catch (error) {
@@ -279,6 +279,7 @@ router.post('/:id/edit', async (req, res) => {
     // Use the version-based edit route
     return await editFromVersion(req.params.id, project.currentVersionId, req.body, res);
   } catch (error) {
+    console.error('Edit project error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to edit project',
@@ -415,7 +416,7 @@ async function editFromVersion(projectId: string, baseVersionId: string, editDat
   const editOperation = new EditOperation({
     projectId,
     fromVersionId: baseVersionId,
-    toVersionId: String(newVersion._id),
+    toVersionId: String(newVersion._id as any),
     sectionType,
     elementType,
     instruction
@@ -423,7 +424,7 @@ async function editFromVersion(projectId: string, baseVersionId: string, editDat
   await editOperation.save();
 
   // Update project current version
-  project.currentVersionId = String(newVersion._id);
+  project.currentVersionId = String(newVersion._id as any);
   await project.save();
 
   // Return combined project data

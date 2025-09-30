@@ -118,11 +118,24 @@ const ContentDisplay: React.FC<ContentDisplayProps> = ({
             <div className="features-content">
               <h2 className="features-title dynamic-features-title">{project.features.title}</h2>
               <p className="features-description dynamic-features-description">{project.features.description}</p>
-              <ul className="features-list">
-                {project.features.features.map((feature, index) => (
-                  <li key={index} className="feature-item dynamic-feature-item">{feature}</li>
-                ))}
-              </ul>
+              {project.features.features.length <= 10 ? (
+                <ul className="features-list">
+                  {project.features.features.map((feature, index) => (
+                    <li key={index} className="feature-item dynamic-feature-item">{feature}</li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="features-scroll-container">
+                  <div className="features-scroll-track">
+                    <ul className="features-list scrolling">
+                      {/* Duplicate the features array to create seamless loop */}
+                      {[...project.features.features, ...project.features.features].map((feature, index) => (
+                        <li key={index} className="feature-item dynamic-feature-item scrolling-item">{feature}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         )}

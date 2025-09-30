@@ -102,9 +102,9 @@ export const FeaturesSectionSchema = new Schema({
     type: [String],
     validate: {
       validator: function(features: string[]) {
-        return features && features.length >= 3 && features.length <= 8;
+        return features && features.length >= 3 && features.length <= 50;
       },
-      message: 'Features must have between 3 and 8 items'
+      message: 'Features must have between 3 and 50 items'
     }
   },
   style: SectionStyleSchema
