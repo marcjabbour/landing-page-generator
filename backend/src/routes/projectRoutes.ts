@@ -158,6 +158,35 @@ router.get('/:id/current', async (req, res) => {
   }
 });
 
+// Classify element type using AI
+router.post('/classify-element', async (req, res) => {
+  try {
+    const { instruction, sectionType } = req.body;
+
+    if (!instruction || !sectionType) {
+      return res.status(400).json({
+        success: false,
+        message: 'instruction and sectionType are required'
+      });
+    }
+
+    const elementType = await AIService.classifyElementType(instruction.trim(), sectionType);
+
+    res.json({
+      success: true,
+      data: { elementType }
+    });
+  } catch (error) {
+    console.error('Element classification failed:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to classify element type',
+      error: error instanceof Error ? error.message : 'Unknown error',
+      data: { elementType: 'general' } // Fallback to general
+    });
+  }
+});
+
 // Create new project with AI generation
 router.post('/generate', async (req, res) => {
   try {
@@ -245,12 +274,21 @@ router.post('/generate', async (req, res) => {
 router.post('/:id/edit', async (req, res) => {
   try {
     const { sectionType, elementType, instruction } = req.body;
-    console.log('AAA: editFromVersion', sectionType, elementType, instruction);
+    console.log('Edit request:', { sectionType, elementType, instruction: instruction.substring(0, 50) + '...' });
 
     if (!sectionType || !elementType || !instruction) {
       return res.status(400).json({
         success: false,
         message: 'sectionType, elementType, and instruction are required'
+      });
+    }
+
+    // Validate elementType
+    const validElementTypes = ['general', 'title', 'description', 'cta', 'image', 'style', 'benefits-list', 'features-list'];
+    if (!validElementTypes.includes(elementType)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid elementType. Must be one of: ${validElementTypes.join(', ')}`
       });
     }
 
@@ -310,6 +348,15 @@ async function editFromVersion(projectId: string, baseVersionId: string, editDat
     return res.status(400).json({
       success: false,
       message: 'sectionType, elementType, and instruction are required'
+    });
+  }
+
+  // Validate elementType
+  const validElementTypes = ['general', 'title', 'description', 'cta', 'image', 'style', 'benefits-list', 'features-list'];
+  if (!validElementTypes.includes(elementType)) {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid elementType. Must be one of: ${validElementTypes.join(', ')}`
     });
   }
 

@@ -2,6 +2,9 @@
 
 A full-stack application that uses AI to generate and iteratively edit landing pages through a conversational chat interface with sophisticated version control.
 
+![Landing Page](./assets/landing-page-1.png)
+![Landing Page](./assets/landing-page-2.png)
+
 ## 🚀 Features
 
 - **AI-Powered Generation**: Create complete landing pages from simple text descriptions

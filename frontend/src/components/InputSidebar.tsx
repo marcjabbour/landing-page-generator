@@ -152,12 +152,15 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
       for (const section of selectedSections) {
         const sectionType = section as 'hero' | 'benefits' | 'features';
 
+        // Use AI to classify the element type based on instruction content
+        const elementType = await determineElementTypeWithAI(editInstruction.trim(), sectionType);
+
         // For the edit API call, we'll need to use the original project ID but pass the base state
         // If the API doesn't support this, we simulate the edit locally
         try {
           const response = await projectApi.editProject(updatedProject._id, {
             sectionType,
-            elementType: 'general',
+            elementType,
             instruction: editInstruction.trim()
           });
 
@@ -192,6 +195,43 @@ const InputSidebar: React.FC<InputSidebarProps> = ({
 
   const startEditMode = () => {
     setEditMode(true);
+  };
+
+  const determineElementTypeWithAI = async (instruction: string, sectionType: string): Promise<string> => {
+    try {
+      const response = await projectApi.classifyElementType(instruction, sectionType);
+      if (response.success && response.data?.elementType) {
+        console.log(`AI classified "${instruction}" as elementType: ${response.data.elementType}`);
+        return response.data.elementType;
+      } else {
+        console.warn('AI classification failed, falling back to general');
+        return 'general';
+      }
+    } catch (error) {
+      console.error('Error during AI element classification:', error);
+      // Fallback to simple keyword detection as backup
+      return fallbackElementTypeDetection(instruction, sectionType);
+    }
+  };
+
+  const fallbackElementTypeDetection = (instruction: string, sectionType: string): string => {
+    const lowerInstruction = instruction.toLowerCase();
+
+    // Simple keyword fallbacks for critical cases
+    if (lowerInstruction.includes('image') || lowerInstruction.includes('picture')) {
+      return 'image';
+    }
+    if (lowerInstruction.includes('title') || lowerInstruction.includes('headline')) {
+      return 'title';
+    }
+    if (lowerInstruction.includes('button') && sectionType === 'hero') {
+      return 'cta';
+    }
+    if (lowerInstruction.includes('color') || lowerInstruction.includes('style')) {
+      return 'style';
+    }
+
+    return 'general';
   };
 
   const renderMakeEditsButton = () => (

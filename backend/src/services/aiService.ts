@@ -23,6 +23,75 @@ export interface GeneratedContent {
 }
 
 export class AIService {
+  static async classifyElementType(instruction: string, sectionType: string): Promise<string> {
+    const prompt = `Analyze this user instruction and determine which specific element they want to edit.
+
+User instruction: "${instruction}"
+Section type: "${sectionType}"
+
+Available element types:
+- title: editing the main headline/title
+- description: editing the description/subtitle text
+- cta: editing button text (only for hero section)
+- image: editing/changing/generating images or backgrounds
+- style: editing colors, themes, visual styling
+- benefits-list: editing benefit items (only for benefits section)
+- features-list: editing feature items (only for features section)
+- general: broad changes affecting multiple elements
+
+Examples:
+"Make this more exciting" → title
+"Change the text" → description
+"Show a coffee shop" → image
+"Make it blue" → style
+"Add more benefits" → benefits-list
+"Update the features" → features-list
+"Improve this section" → general
+"Change the title to Coffee" → title
+
+CRITICAL: Return ONLY one word - the element type. Do not return JSON, do not use quotes, do not explain. Just the single word like: title`;
+
+    try {
+      const response = await this.callOpenAI(prompt);
+      let elementType = response.trim().toLowerCase();
+
+      // Handle case where AI returns JSON despite instructions
+      if (elementType.startsWith('{') || elementType.startsWith('"')) {
+        try {
+          const parsed = JSON.parse(elementType);
+          if (typeof parsed === 'object' && parsed.element) {
+            elementType = parsed.element.toLowerCase();
+          } else if (typeof parsed === 'string') {
+            elementType = parsed.toLowerCase();
+          }
+        } catch (parseError) {
+          console.warn('Failed to parse JSON response, extracting element type manually');
+          // Try to extract element type from malformed JSON
+          const match = elementType.match(/"?element"?\s*:\s*"?(\w+)"?/i);
+          if (match) {
+            elementType = match[1].toLowerCase();
+          }
+        }
+      }
+
+      // Clean up any remaining quotes or whitespace
+      elementType = elementType.replace(/['"]/g, '').trim();
+
+      // Validate the response
+      const validTypes = ['title', 'description', 'cta', 'image', 'style', 'benefits-list', 'features-list', 'general'];
+      if (validTypes.includes(elementType)) {
+        console.log(`AI classified instruction as elementType: ${elementType}`);
+        return elementType;
+      } else {
+        console.warn(`AI returned invalid elementType: ${response}, extracted: ${elementType}, falling back to 'general'`);
+        return 'general';
+      }
+    } catch (error) {
+      console.error('Element classification failed:', error);
+      return 'general'; // Safe fallback
+    }
+  }
+
   private static async callOpenAI(prompt: string): Promise<string> {
     const client = getOpenAIClient();
     const completion = await client.chat.completions.create({
@@ -163,113 +232,345 @@ IMPORTANT: Ensure proper color contrast:
     currentContent: any,
     editInstruction: string
   ): Promise<any> {
-    // Check if this is an image-related request for hero section
-    const isImageRequest = sectionType === 'hero' &&
-      (editInstruction.toLowerCase().includes('image') ||
-       editInstruction.toLowerCase().includes('picture') ||
-       editInstruction.toLowerCase().includes('photo') ||
-       editInstruction.toLowerCase().includes('visual') ||
-       editInstruction.toLowerCase().includes('background'));
-
-    // Enhanced prompt for image-related requests
-    const prompt = isImageRequest ? `
-Current ${sectionType} section content:
-${JSON.stringify(currentContent, null, 2)}
-
-User wants to edit the "${elementType}" with this instruction: "${editInstruction}"
-
-IMPORTANT: If the user is requesting a new image, change in image, or describing what the image should look like, you MUST update the "backgroundImage" field with a detailed description for image generation (NOT a URL).
-
-Examples:
-- "regenerate image" → use current description or create one based on hero content
-- "make the image show a coffee shop" → set backgroundImage to "Modern coffee shop interior with warm lighting and customers"
-- "change image to sunset" → set backgroundImage to "Beautiful sunset landscape with warm colors"
-
-Return the complete updated ${sectionType} section as JSON, modifying what the user requested while keeping everything else the same.
-
-${this.getSectionSchema(sectionType)}` : `
-Current ${sectionType} section content:
-${JSON.stringify(currentContent, null, 2)}
-
-User wants to edit the "${elementType}" with this instruction: "${editInstruction}"
-
-Return the complete updated ${sectionType} section as JSON, modifying only what the user requested while keeping everything else exactly the same.
-
-${this.getSectionSchema(sectionType)}`;
+    // Generate targeted prompt based on element type
+    const prompt = this.generateTargetedPrompt(sectionType, elementType, currentContent, editInstruction);
 
     const response = await this.callOpenAI(prompt);
 
+    // Handle field-specific responses
+    const updatedContent = { ...currentContent };
+
     try {
-      const updatedContent = JSON.parse(response);
+      switch (elementType) {
+        case 'title':
+          updatedContent.title = this.extractTextFromResponse(response, ['title', 'newTitle', 'headline']);
+          break;
 
-      // If this is a hero section with image changes, generate a new image
-      if (isImageRequest && sectionType === 'hero') {
-        try {
-          let imageDescription: string;
+        case 'description':
+          updatedContent.description = this.extractTextFromResponse(response, ['description', 'newDescription', 'text']);
+          break;
 
-          // Priority 1: Check if AI extracted a new description from user's instruction
-          if (updatedContent.backgroundImage &&
-              typeof updatedContent.backgroundImage === 'string' &&
-              !updatedContent.backgroundImage.startsWith('http') &&
-              updatedContent.backgroundImage !== currentContent.backgroundImage) {
-            imageDescription = updatedContent.backgroundImage;
-          }
-          // Priority 2: Extract description directly from user instruction if it contains image details
-          else if (this.containsImageDescription(editInstruction)) {
-            imageDescription = this.extractImageDescription(editInstruction, updatedContent.title || currentContent.title);
-          }
-          // Priority 3: Use current description if available and not a URL
-          else if (currentContent.backgroundImage &&
-                   typeof currentContent.backgroundImage === 'string' &&
-                   !currentContent.backgroundImage.startsWith('http')) {
-            imageDescription = currentContent.backgroundImage;
-          }
-          // Priority 4: Create description from hero content
-          else {
-            imageDescription = `Professional hero image for ${updatedContent.title || currentContent.title}. ${updatedContent.description || currentContent.description}`;
-          }
+        case 'cta':
+          updatedContent.ctaText = this.extractTextFromResponse(response, ['cta', 'ctaText', 'buttonText', 'button']);
+          break;
 
-          const newImageUrl = await this.generateHeroImage(imageDescription);
-          if (newImageUrl) {
-            updatedContent.backgroundImage = newImageUrl;
+        case 'image':
+          const imageDescription = response.trim();
+          if (sectionType === 'hero') {
+            // Generate new image using the AI-provided description
+            try {
+              const newImageUrl = await this.generateHeroImage(imageDescription);
+              if (newImageUrl) {
+                updatedContent.backgroundImage = newImageUrl;
+              } else {
+                // If image generation failed, keep existing image
+                console.warn('Image generation failed, keeping existing image');
+              }
+            } catch (imageError) {
+              console.error('Failed to regenerate hero image:', imageError);
+              // Keep existing image on failure
+            }
           } else {
-            // If image generation failed, keep existing image or set placeholder
-            updatedContent.backgroundImage = currentContent.backgroundImage || null;
+            updatedContent.backgroundImage = imageDescription;
           }
-        } catch (imageError) {
-          console.error('Failed to regenerate hero image:', imageError);
-          // Keep the existing image on failure
-          updatedContent.backgroundImage = currentContent.backgroundImage;
-        }
+          break;
+
+        case 'style':
+          try {
+            const styleUpdate = JSON.parse(response.trim());
+            updatedContent.style = { ...updatedContent.style, ...styleUpdate };
+          } catch (parseError) {
+            throw new Error('Invalid style JSON response from AI');
+          }
+          break;
+
+        case 'benefits-list':
+          try {
+            const benefitsUpdate = JSON.parse(response.trim());
+            updatedContent.benefits = benefitsUpdate;
+          } catch (parseError) {
+            throw new Error('Invalid benefits JSON response from AI');
+          }
+          break;
+
+        case 'features-list':
+          try {
+            const featuresUpdate = this.parseFeaturesList(response.trim());
+            updatedContent.features = featuresUpdate;
+          } catch (parseError) {
+            throw new Error(`Invalid features JSON response from AI: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`);
+          }
+          break;
+
+        case 'general':
+        default:
+          // For general edits, parse as full JSON section
+          try {
+            const fullUpdate = JSON.parse(response);
+            return fullUpdate;
+          } catch (parseError) {
+            throw new Error('Failed to parse AI edit response as JSON');
+          }
       }
 
       return updatedContent;
     } catch (error) {
-      throw new Error('Failed to parse AI edit response as JSON');
+      throw new Error(`Failed to process ${elementType} edit: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
-  private static containsImageDescription(instruction: string): boolean {
-    const imageKeywords = ['show', 'display', 'picture of', 'image of', 'background with', 'scene with', 'featuring'];
-    const lowerInstruction = instruction.toLowerCase();
-    return imageKeywords.some(keyword => lowerInstruction.includes(keyword));
+  private static extractTextFromResponse(response: string, possibleKeys: string[]): string {
+    const trimmedResponse = response.trim();
+
+    // If it doesn't look like JSON, return as-is
+    if (!trimmedResponse.startsWith('{') && !trimmedResponse.startsWith('"')) {
+      return trimmedResponse;
+    }
+
+    // Try to parse as JSON and extract the text
+    try {
+      const parsed = JSON.parse(trimmedResponse);
+
+      if (typeof parsed === 'string') {
+        return parsed;
+      }
+
+      if (typeof parsed === 'object' && parsed !== null) {
+        // Try each possible key
+        for (const key of possibleKeys) {
+          if (parsed[key] && typeof parsed[key] === 'string') {
+            return parsed[key];
+          }
+        }
+      }
+    } catch (parseError) {
+      // If JSON parsing fails, try regex extraction
+      for (const key of possibleKeys) {
+        const regex = new RegExp(`"${key}"\\s*:\\s*"([^"]*)"`, 'i');
+        const match = trimmedResponse.match(regex);
+        if (match && match[1]) {
+          return match[1];
+        }
+      }
+    }
+
+    // Fallback: return the original response, cleaned up
+    return trimmedResponse.replace(/^["']+|["']+$/g, '');
   }
 
-  private static extractImageDescription(instruction: string, heroTitle: string): string {
-    // Try to extract meaningful image description from user instruction
-    const lowerInstruction = instruction.toLowerCase();
+  private static parseFeaturesList(response: string): string[] {
+    const trimmedResponse = response.trim();
 
-    // Remove common instruction prefixes to get to the actual description
-    const cleanedInstruction = instruction
-      .replace(/^(regenerate|generate|create|make|change|update)\s+(the\s+)?(image|picture|photo|background)\s+(to\s+|with\s+|of\s+|showing\s+)?/i, '')
-      .replace(/^(show|display)\s+/i, '')
-      .trim();
+    try {
+      const parsed = JSON.parse(trimmedResponse);
 
-    // If we extracted something meaningful, use it, otherwise fallback
-    if (cleanedInstruction.length > 5) {
-      return `Professional hero image: ${cleanedInstruction}. High quality, suitable for business website.`;
-    } else {
-      return `Professional hero image for ${heroTitle}. Modern, clean, high-quality business visual.`;
+      // If it's already a proper array of strings
+      if (Array.isArray(parsed) && parsed.every(item => typeof item === 'string')) {
+        return parsed;
+      }
+
+      // Handle nested structures like {"newFeatures": [...]}
+      if (typeof parsed === 'object' && parsed !== null) {
+        // Try common keys that might contain the features array
+        const possibleKeys = ['features', 'newFeatures', 'featuresList', 'items'];
+        for (const key of possibleKeys) {
+          if (Array.isArray(parsed[key])) {
+            const features = parsed[key];
+            // Convert objects to strings if needed
+            return features.map((item: any) =>
+              typeof item === 'string' ? item : JSON.stringify(item)
+            );
+          }
+        }
+      }
+
+      // If it's a single feature, wrap in array
+      if (typeof parsed === 'string') {
+        return [parsed];
+      }
+
+    } catch (parseError) {
+      // Try to extract array from malformed JSON using regex
+      const arrayMatch = trimmedResponse.match(/\[([\s\S]*)\]/);
+      if (arrayMatch) {
+        try {
+          const arrayContent = arrayMatch[1];
+          // Simple parsing of quoted strings
+          const features = arrayContent
+            .split(/,\s*/)
+            .map(item => item.trim().replace(/^["']+|["']+$/g, ''))
+            .filter(item => item.length > 0);
+
+          if (features.length > 0) {
+            return features;
+          }
+        } catch (regexError) {
+          // Continue to fallback
+        }
+      }
+    }
+
+    // Final fallback: split by newlines or commas
+    const lines = trimmedResponse
+      .split(/[\n,]/)
+      .map(line => line.trim().replace(/^[-•*]\s*/, '').replace(/^["']+|["']+$/g, ''))
+      .filter(line => line.length > 0 && !line.includes('{') && !line.includes('}'));
+
+    if (lines.length > 0) {
+      return lines;
+    }
+
+    throw new Error(`Could not parse features from response: ${trimmedResponse}`);
+  }
+
+  private static generateTargetedPrompt(
+    sectionType: string,
+    elementType: string,
+    currentContent: any,
+    editInstruction: string
+  ): string {
+    switch (elementType) {
+      case 'title':
+        return `Current title: "${currentContent.title || ''}"
+
+User instruction: "${editInstruction}"
+
+Generate a new compelling, concise title (max 60 characters) that matches this instruction.
+
+CRITICAL: Return ONLY the title text itself, no JSON, no quotes, no explanations. Just the title.
+
+Example:
+If user says "make it say Coffee", return: Coffee!
+NOT: {"title": "Coffee!"} or "Coffee!" or The new title is "Coffee!"
+
+Just return the actual title text:`;
+
+      case 'description':
+        return `Current description: "${currentContent.description || ''}"
+
+User instruction: "${editInstruction}"
+
+Generate new engaging description text (max 150 characters) that matches this instruction.
+
+CRITICAL: Return ONLY the description text itself, no JSON, no quotes, no explanations. Just the description text.`;
+
+      case 'cta':
+        return `Current call-to-action button text: "${currentContent.ctaText || ''}"
+
+User instruction: "${editInstruction}"
+
+Generate new action-oriented button text (max 20 characters) that matches this instruction.
+
+CRITICAL: Return ONLY the button text itself, no JSON, no quotes, no explanations. Just the button text.`;
+
+      case 'image':
+        return `Current image description: "${currentContent.backgroundImage || 'No current image'}"
+
+User instruction: "${editInstruction}"
+
+Based on the instruction, create a detailed description for image generation (NOT a URL).
+
+Examples:
+- "coffee shop scene" → "Modern coffee shop interior with warm lighting and customers"
+- "tech office" → "Modern tech startup office with people collaborating"
+- "sunset background" → "Beautiful sunset landscape with warm golden colors"
+
+Return ONLY the image description text, nothing else.`;
+
+      case 'style':
+        return `Current style: ${JSON.stringify(currentContent.style || {}, null, 2)}
+
+User instruction: "${editInstruction}"
+
+Update the style properties based on the instruction. Return ONLY a JSON object with the updated style properties.
+
+Expected format: {"gradientStart": "#hex", "gradientEnd": "#hex", "textColor": "#hex", "titleColor": "#hex", "accentColor": "#hex"}`;
+
+      case 'benefits-list':
+        const isBenefitsAddOperation = editInstruction.toLowerCase().includes('add') ||
+                                      editInstruction.toLowerCase().includes('more') ||
+                                      editInstruction.toLowerCase().includes('additional');
+
+        if (isBenefitsAddOperation) {
+          return `Current benefits: ${JSON.stringify(currentContent.benefits || [], null, 2)}
+
+User instruction: "${editInstruction}"
+
+The user wants to ADD benefits to the existing list. Return a COMPLETE array that includes ALL current benefits PLUS the new ones.
+
+CRITICAL: Return ONLY a valid JSON array that contains:
+1. All existing benefits (keep them exactly as they are)
+2. Plus the new benefits requested
+
+Format: [{"title": "string", "description": "string", "icon": "emoji"}]
+
+Just return the complete array:`;
+        } else {
+          return `Current benefits: ${JSON.stringify(currentContent.benefits || [], null, 2)}
+
+User instruction: "${editInstruction}"
+
+Update/replace the benefits array based on the instruction. Return ONLY a JSON array of benefit objects.
+
+Format: [{"title": "string", "description": "string", "icon": "emoji"}]`;
+        }
+
+      case 'features-list':
+        const isAddOperation = editInstruction.toLowerCase().includes('add') ||
+                              editInstruction.toLowerCase().includes('more') ||
+                              editInstruction.toLowerCase().includes('additional');
+
+        if (isAddOperation) {
+          return `Current features: ${JSON.stringify(currentContent.features || [], null, 2)}
+
+User instruction: "${editInstruction}"
+
+The user wants to ADD features to the existing list. Return a COMPLETE array that includes ALL current features PLUS the new ones.
+
+CRITICAL: Return ONLY a valid JSON array of strings that contains:
+1. All existing features (keep them exactly as they are)
+2. Plus the new features requested
+
+Example: If current features are ["A", "B"] and user says "add C", return ["A", "B", "C"]
+
+Format:
+[
+  "Existing feature 1",
+  "Existing feature 2",
+  "New feature 1",
+  "New feature 2"
+]
+
+Just return the complete array:`;
+        } else {
+          return `Current features: ${JSON.stringify(currentContent.features || [], null, 2)}
+
+User instruction: "${editInstruction}"
+
+Update/replace the features array based on the instruction.
+
+CRITICAL: Return ONLY a valid JSON array of strings. Each feature must be a simple string.
+
+Format:
+[
+  "Feature 1 description",
+  "Feature 2 description",
+  "Feature 3 description"
+]
+
+Just return the array directly:`;
+        }
+
+      case 'general':
+      default:
+        return `Current ${sectionType} section content:
+${JSON.stringify(currentContent, null, 2)}
+
+User instruction: "${editInstruction}"
+
+Analyze the instruction and update the appropriate fields. Return the complete updated ${sectionType} section as JSON.
+
+${this.getSectionSchema(sectionType)}`;
     }
   }
 

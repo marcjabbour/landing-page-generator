@@ -35,6 +35,11 @@ export const projectApi = {
     const response = await api.post(`/projects/${id}/edit`, data);
     return response.data;
   },
+
+  classifyElementType: async (instruction: string, sectionType: string): Promise<ApiResponse<{ elementType: string }>> => {
+    const response = await api.post('/projects/classify-element', { instruction, sectionType });
+    return response.data;
+  },
 };
 
 export default api;
